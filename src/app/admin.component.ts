@@ -72,6 +72,8 @@ export class AdminComponent implements OnInit {
     { path: 'test-reports', label: 'Test reports' },
     { path: 'image-gen', label: 'Image generation' },
     { path: 'forum', label: 'Forum admin' },
+    { path: 'member-defaults', label: 'New member defaults' },
+    { path: 'oidc-providers', label: 'OIDC provider roles' },
     { path: 'appeals', label: 'Appeals' },
     { path: 'account-appeals', label: 'Account appeals' },
     { path: 'security', label: 'Security (2FA)' },

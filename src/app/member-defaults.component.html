@@ -1,0 +1,59 @@
+<section data-testid="member-defaults-view" aria-labelledby="member-defaults-heading">
+  <h2 id="member-defaults-heading">New member defaults</h2>
+  <p>
+    Choose the service roles every <strong>new</strong> member gets when they finish registering.
+    With nothing ticked, a new member can sign in but every service refuses them until an admin
+    grants each role by hand. Moderator and admin roles are never given by default.
+  </p>
+
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (loadError()) {
+    <p class="form-error" role="alert" data-testid="member-defaults-load-error">{{ loadError() }}</p>
+  } @else {
+    <form (submit)="$event.preventDefault(); save()" aria-label="Default service roles for new members">
+      <fieldset>
+        <legend>Give new members access to</legend>
+        @for (item of available(); track item[0]) {
+          <div class="role-row">
+            <input type="checkbox" [id]="'md-' + item[0]" [checked]="isOn(item[0])"
+                   [attr.data-testid]="'md-role-' + item[0]" (change)="toggle(item[0])" />
+            <label [for]="'md-' + item[0]">{{ item[1] }}</label>
+          </div>
+        }
+      </fieldset>
+      <button type="submit" data-testid="md-save" [disabled]="saving() || !dirty">
+        {{ saving() ? 'Saving…' : 'Save defaults' }}
+      </button>
+    </form>
+
+    <section aria-labelledby="md-existing-heading" class="existing">
+      <h3 id="md-existing-heading">Existing members</h3>
+      <p>
+        The setting above only affects members who register from now on. To give the same roles to
+        members who already have no service role, preview first, then apply. Members who already
+        hold any service role are left alone.
+      </p>
+      <button type="button" data-testid="md-preview" [disabled]="applying() || dirty || !selected().length" (click)="previewExisting()">
+        Preview who would change
+      </button>
+      @if (dirty) { <span class="hint">Save your changes first.</span> }
+      @if (preview(); as p) {
+        <p data-testid="md-preview-result" role="status">
+          {{ p.wouldChange }} existing member{{ p.wouldChange === 1 ? '' : 's' }} would receive
+          {{ (p.roles ?? []).join(', ') }}.
+        </p>
+        @if (p.wouldChange > 0) {
+          <button type="button" data-testid="md-apply" [disabled]="applying()" (click)="applyExisting()">
+            Give them these roles now
+          </button>
+        }
+      }
+    </section>
+
+    @if (outcome(); as o) {
+      <p [class.form-error]="o.kind === 'alert'" [attr.role]="o.kind === 'alert' ? 'alert' : 'status'"
+         data-testid="md-outcome">{{ o.text }}</p>
+    }
+  }
+</section>
