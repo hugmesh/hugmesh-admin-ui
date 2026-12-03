@@ -100,7 +100,7 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
     expect(byPath('superadmin/anubis')!.component).toBe(AnubisAdminComponent);
   });
 
-  it('exposes exactly the forty-four admin views the host expects (incl. delegation + the roles grant/revoke console + appeals + account-appeals + the self-service security/MFA console + device-licenses + device-pending + phone-fleet + my-fleet + fleet-entitlements + node-storage + device-radios + mesh-tokens + domain-capabilities + desktop governance + egress-vpn + extension-pools + superadmin/domains + oidc-providers + games-services + superadmin/anubis + cloud-backups + backing-services + image-gen + per-domain themes + the HIDDEN-tier workloads console + its logs/terminal sub-views)', () => {
+  it('exposes exactly the forty-three admin views the host expects (incl. delegation + the roles grant/revoke console + appeals + account-appeals + the self-service security/MFA console + device-licenses + device-pending + phone-fleet + my-fleet + fleet-entitlements + node-storage + device-radios + mesh-tokens + domain-capabilities + desktop governance + egress-vpn + extension-pools + superadmin/domains + oidc-providers + games-services + superadmin/anubis + cloud-backups + backing-services + image-gen + per-domain themes + the HIDDEN-tier workloads console + its logs/terminal sub-views)', () => {
     expect(ADMIN_ROUTES.map((r) => r.path)).toEqual([
       '',
       'usage',
@@ -139,7 +139,6 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
       'superadmin/domains',
       'oidc-providers',
       'member-defaults',
-      'federation',
       'desktop',
       'games-services',
       'superadmin/anubis',
@@ -318,7 +317,6 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
     'superadmin/domains': [superadminGuard],
     'oidc-providers': undefined,
     'member-defaults': undefined,
-    'federation': undefined,
     'desktop': undefined,
     'games-services': [gamesServicesGuard],
     'superadmin/anubis': [superadminGuard],
