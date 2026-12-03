@@ -39,6 +39,7 @@ import { WorkloadConsoleComponent } from './workload-console/workload-console.co
 import { WorkloadLogsComponent } from './workload-console/workload-logs.component';
 import { WorkloadTerminalComponent } from './workload-console/workload-terminal.component';
 import { CloudBackupsComponent } from './cloud-backups/cloud-backups.component';
+import { TorAddressesComponent } from './tor-addresses/tor-addresses.component';
 import { BackingServicesComponent } from './backing-services/backing-services.component';
 import { ImageGenComponent } from './image-gen/image-gen.component';
 import { MfaSecurityComponent } from './mfa/mfa-security.component';
@@ -206,6 +207,9 @@ export const ADMIN_ROUTES: Routes = [
   // stays authoritative.
   { path: 'mesh-tokens', component: MeshTokensComponent, canActivate: [adminGuard] },
   { path: 'domain-capabilities', component: DomainCapabilitiesComponent },
+  // Tor addresses (hugmesh-generator#652): each domain's onion and a new-address request;
+  // the BFF scopes it (a domain ADMIN to their own domain, a SUPERADMIN to every domain).
+  { path: 'tor-addresses', component: TorAddressesComponent },
   { path: 'egress-vpn', component: EgressVpnComponent, canActivate: [superadminGuard] },
   // Mesh-extension pools over admin-bff /bff/admin/extension-pools: add a joined desktop or
   // edge device to an AI task or the agents' GPU pool. A plain console like the others: the
