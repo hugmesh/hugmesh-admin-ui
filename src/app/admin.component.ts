@@ -92,7 +92,6 @@ export class AdminComponent implements OnInit {
     { path: 'mesh-tokens', label: 'Mesh tokens' },
     { path: 'extension-pools', label: 'Extension pools' },
     { path: 'domain-capabilities', label: 'Domain capabilities' },
-    { path: 'tor-addresses', label: 'Tor addresses' },
     { path: 'desktop', label: 'Desktop governance' },
     { path: 'egress-vpn', label: 'Egress VPN', superadminOnly: true },
     { path: 'superadmin/domains', label: 'Domains', superadminOnly: true },
