@@ -60,7 +60,7 @@ describe('AdminComponent', () => {
   it('links every admin page an ADMIN can open, including the ones that used to be unreachable', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    for (const p of ['backing-services', 'oidc-providers', 'member-defaults']) {
+    for (const p of ['backing-services', 'oidc-providers', 'member-defaults', 'federation']) {
       expect(el.querySelector(`[data-menu="${p}"]`)).withContext(p).not.toBeNull();
     }
   });

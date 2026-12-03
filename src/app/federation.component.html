@@ -1,0 +1,112 @@
+<section aria-labelledby="fed-heading" class="fed">
+  <h2 id="fed-heading">Federation</h2>
+  <p class="fed-intro">
+    Choose which other servers each service talks to: block or allow servers, limit what comes from
+    them, and follow relays. A rule says <strong>Live</strong> only when the service confirmed it.
+  </p>
+
+  <div role="tablist" aria-label="Service" class="fed-tabs">
+    @for (s of services; track s) {
+      <button type="button" role="tab" [attr.aria-selected]="service() === s" [attr.data-testid]="'fed-tab-' + s"
+              [class.active]="service() === s" (click)="select(s)">{{ serviceLabel[s] }}</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (loadError()) {
+    <p role="alert" data-testid="fed-load-error">{{ loadError() }}</p>
+  } @else if (data(); as d) {
+    @if (d.note) {
+      <p role="status" class="fed-note" data-testid="fed-note">{{ d.note }}</p>
+    }
+
+    <h3 id="fed-rules-heading">Rules</h3>
+    @if (d.rules.length === 0) {
+      <p data-testid="fed-no-rules">No rules yet. Federation with every server is unrestricted.</p>
+    } @else {
+      <table aria-labelledby="fed-rules-heading" class="fed-table">
+        <thead><tr><th scope="col">Server</th><th scope="col">Rule</th><th scope="col">Status</th><th scope="col">Why</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          @for (r of d.rules; track r.domain + r.kind) {
+            <tr [attr.data-testid]="'fed-rule-' + r.kind + '-' + r.domain">
+              <th scope="row">{{ r.domain }}</th>
+              <td>{{ kindHelp[r.kind] || r.kind }}</td>
+              <td>
+                <span class="fed-status" [attr.data-status]="r.status">{{ statusText(r.status) }}</span>
+                @if (r.detail) { <span class="fed-detail"> — {{ r.detail }}</span> }
+              </td>
+              <td>{{ r.reason }}</td>
+              <td><button type="button" (click)="removeRule(r.kind, r.domain)" [disabled]="busy()"
+                          [attr.aria-label]="'Remove ' + r.kind + ' for ' + r.domain">Remove</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (d.unmanaged.length) {
+      <h3>Already set on the service (not made here)</h3>
+      <ul data-testid="fed-unmanaged">
+        @for (u of d.unmanaged; track u.domain + u.kind) { <li>{{ u.domain }} — {{ kindHelp[u.kind] || u.kind }}</li> }
+      </ul>
+    }
+
+    <form class="fed-add" (ngSubmit)="addRule()" aria-labelledby="fed-add-heading">
+      <h3 id="fed-add-heading">Add a rule</h3>
+      <label>Server <input name="domain" [(ngModel)]="domain" placeholder="social.example" autocomplete="off" data-testid="fed-domain" /></label>
+      <label>Rule
+        <select name="kind" [(ngModel)]="kind" data-testid="fed-kind">
+          @for (k of d.kinds; track k) { <option [value]="k">{{ kindHelp[k] || k }}</option> }
+        </select>
+      </label>
+      <label>Why (shown in the audit) <input name="reason" [(ngModel)]="reason" maxlength="500" data-testid="fed-reason" /></label>
+      <button type="submit" [disabled]="busy()" data-testid="fed-add">Add rule</button>
+    </form>
+
+    @if (d.supportsRelays) {
+      <h3 id="fed-relays-heading">Relays</h3>
+      @if (d.relays.length === 0) { <p>Not following any relay.</p> } @else {
+        <ul aria-labelledby="fed-relays-heading" data-testid="fed-relays">
+          @for (u of d.relays; track u) {
+            <li>{{ u }} <button type="button" (click)="removeRelay(u)" [disabled]="busy()" [attr.aria-label]="'Unfollow relay ' + u">Unfollow</button></li>
+          }
+        </ul>
+      }
+      <form class="fed-add" (ngSubmit)="addRelay()">
+        <label>Relay address <input name="relay" [(ngModel)]="relayUrl" placeholder="https://relay.example/actor" autocomplete="off" data-testid="fed-relay-url" /></label>
+        <button type="submit" [disabled]="busy()" data-testid="fed-relay-add">Follow relay</button>
+      </form>
+    }
+
+    <h3>Servers this service federates with</h3>
+    @if (d.peers.length === 0) {
+      <p data-testid="fed-no-peers">None yet. A new mesh has not talked to any other server.</p>
+    } @else {
+      <ul data-testid="fed-peers">@for (p of d.peers; track p) { <li>{{ p }}</li> }</ul>
+    }
+  }
+
+  @if (stepUpChallenge(); as challenge) {
+    <hug-mfa-step-up-dialog [action]="challenge.action" (satisfied)="onStepUpSatisfied()" (dismissed)="onStepUpDismissed()"></hug-mfa-step-up-dialog>
+  }
+
+  @if (note(); as n) {
+    <p [attr.role]="n.kind === 'err' ? 'alert' : 'status'" class="fed-result" [attr.data-kind]="n.kind" data-testid="fed-result">{{ n.text }}</p>
+  }
+
+  <h3 id="fed-audit-heading">Recent changes</h3>
+  @if (audit().length === 0) {
+    <p data-testid="fed-no-audit">No changes recorded yet.</p>
+  } @else {
+    <table aria-labelledby="fed-audit-heading" class="fed-table" data-testid="fed-audit">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Service</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        @for (a of audit(); track a.id) {
+          <tr><td>{{ a.at | date: 'yyyy-MM-dd HH:mm' }}</td><td>{{ a.actor }}</td><td>{{ a.service }}</td>
+              <td>{{ a.action }} {{ a.kind }} {{ a.domain }}</td><td>{{ a.outcome }}</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
