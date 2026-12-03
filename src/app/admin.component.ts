@@ -74,7 +74,6 @@ export class AdminComponent implements OnInit {
     { path: 'image-gen', label: 'Image generation' },
     { path: 'forum', label: 'Forum admin' },
     { path: 'member-defaults', label: 'New member defaults' },
-    { path: 'federation', label: 'Federation' },
     { path: 'oidc-providers', label: 'OIDC provider roles' },
     { path: 'appeals', label: 'Appeals' },
     { path: 'account-appeals', label: 'Account appeals' },
