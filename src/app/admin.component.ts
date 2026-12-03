@@ -14,7 +14,7 @@ import { SessionService } from './session.service';
  *  `needsTaskCatalogue` item is shown only once `GET /bff/admin/tasks` returned a task
  *  catalogue (no admin-bff implements it yet, so on most deployments it stays out of the menu). */
 interface AdminMenuItem {
-  path: string; label: string; superadminOnly?: boolean; fleetOnly?: boolean; hidden?: boolean; needsTaskCatalogue?: boolean;
+  path: string; label: string; superadminOnly?: boolean; fleetOnly?: boolean; gamesOnly?: boolean; hidden?: boolean; needsTaskCatalogue?: boolean;
 }
 
 /**
@@ -48,6 +48,7 @@ export class AdminComponent implements OnInit {
    * - `superadminOnly` items: hidden from an ADMIN — visible only to ROLE_SUPERADMIN.
    * - `fleetOnly` items: visible only to a session with the fleet capability
    *   (fleet_admin/admin/superadmin — the "My fleet" owner console).
+   * - `gamesOnly` items: visible only to a games-services admin or runner (the route guard is the authoritative gate).
    * - `hidden` items: the HIDDEN tier — only surfaced when a server-confirmed capability probe
    *   passes (the workload console is the first example; the route guard is the authoritative gate).
    * - `needsTaskCatalogue` items: shown only once the guided-task catalogue loaded (see
@@ -72,6 +73,8 @@ export class AdminComponent implements OnInit {
     { path: 'test-reports', label: 'Test reports' },
     { path: 'image-gen', label: 'Image generation' },
     { path: 'forum', label: 'Forum admin' },
+    { path: 'member-defaults', label: 'New member defaults' },
+    { path: 'oidc-providers', label: 'OIDC provider roles' },
     { path: 'appeals', label: 'Appeals' },
     { path: 'account-appeals', label: 'Account appeals' },
     { path: 'security', label: 'Security (2FA)' },
@@ -82,6 +85,9 @@ export class AdminComponent implements OnInit {
     { path: 'fleet-entitlements', label: 'Fleet entitlements', superadminOnly: true },
     { path: 'node-storage', label: 'Node storage' },
     { path: 'device-radios', label: 'Device radios' },
+    { path: 'backing-services', label: 'Backing services' },
+    { path: 'games-services', label: 'Games services', gamesOnly: true },
+    { path: 'superadmin/anubis', label: 'Anubis (bot gate)', superadminOnly: true },
     { path: 'mesh-tokens', label: 'Mesh tokens' },
     { path: 'extension-pools', label: 'Extension pools' },
     { path: 'domain-capabilities', label: 'Domain capabilities' },
@@ -109,6 +115,7 @@ export class AdminComponent implements OnInit {
     this.allMenu.filter((item) => {
       if (item.superadminOnly && !this.session.isSuperadmin()) return false;
       if (item.fleetOnly && !this.session.isFleetAdmin()) return false;
+      if (item.gamesOnly && !(this.session.isGamesServicesAdmin() || this.session.isGamesServicesRunner())) return false;
       if (item.hidden && !this.workloadVisible()) return false;
       if (item.needsTaskCatalogue && !this.tasksVisible()) return false;
       return true;
