@@ -26,7 +26,7 @@ describe('FederationComponent', () => {
 
   beforeEach(() => {
     bff = jasmine.createSpyObj<BffService>('BffService', [
-      'federationOverview', 'federationAudit', 'federationAddRule', 'federationRemoveRule', 'federationRelay',
+      'federationOverview', 'federationAudit', 'federationAddRule', 'federationRemoveRule', 'federationRelay', 'federationSetEnforcement',
     ]);
     bff.federationOverview.and.resolveTo(overview());
     bff.federationAudit.and.resolveTo([]);
@@ -135,5 +135,21 @@ describe('FederationComponent', () => {
     await settle(f);
     await f.componentInstance.select('matrix');
     expect(bff.federationOverview).toHaveBeenCalledWith('matrix');
+  });
+
+  it('offers to turn the policy engine on when it is off, and does it via the BFF', async () => {
+    bff.federationOverview.and.resolveTo(overview({ enforcing: false }));
+    bff.federationSetEnforcement.and.resolveTo({ status: 'applied' } as never);
+    const f = create();
+    await settle(f);
+    expect(q(f, '[data-testid="fed-engine-off"]')).not.toBeNull();
+    await f.componentInstance.setEnforcement(true);
+    expect(bff.federationSetEnforcement).toHaveBeenCalledWith('akkoma', true);
+  });
+
+  it('does not show the engine prompt when it is already on', async () => {
+    const f = create();
+    await settle(f);
+    expect(q(f, '[data-testid="fed-engine-off"]')).toBeNull();
   });
 });
