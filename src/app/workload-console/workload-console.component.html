@@ -120,9 +120,7 @@
         <pre class="wc-log" aria-label="Redacted pod log" tabindex="0">{{ logBody() }}</pre>
         <p *ngIf="isSuperadmin()" class="wc-hint">
           The superadmin live log stream and the interactive terminal open in their own views
-          (<a routerLink="../workloads/logs" data-testid="wc-link-logs">Workload logs</a> /
-          <a routerLink="../workloads/terminal" data-testid="wc-link-terminal">Workload terminal</a>)
-          and require a step-up token.
+          (Workload logs / Workload terminal) and require a step-up token.
         </p>
       </div>
     </div>

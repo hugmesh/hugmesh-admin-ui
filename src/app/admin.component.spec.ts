@@ -1,4 +1,3 @@
-import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -18,14 +17,10 @@ describe('AdminComponent', () => {
   // fleet-capable) so it does not perturb the pre-existing menu assertions.
   const superadmin = signal(false);
   const fleetAdmin = signal(true);
-  const gamesAdmin = signal(false);
-  const gamesRunner = signal(false);
 
   beforeEach(async () => {
     superadmin.set(false);
     fleetAdmin.set(true);
-    gamesAdmin.set(false);
-    gamesRunner.set(false);
     bff = jasmine.createSpyObj<BffService>('BffService', ['allowlist', 'invite']);
     bff.allowlist.and.resolveTo({ emails: ['a@gmail.com'], discord: ['bob'] });
     await TestBed.configureTestingModule({
@@ -35,7 +30,7 @@ describe('AdminComponent', () => {
       // fleet capability gates.
       providers: [
         { provide: BffService, useValue: bff },
-        { provide: SessionService, useValue: { isSuperadmin: superadmin, isFleetAdmin: fleetAdmin, isGamesServicesAdmin: gamesAdmin, isGamesServicesRunner: gamesRunner } },
+        { provide: SessionService, useValue: { isSuperadmin: superadmin, isFleetAdmin: fleetAdmin } },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -55,34 +50,6 @@ describe('AdminComponent', () => {
     expect(el.querySelector('[data-menu="announcements"]')).not.toBeNull();
     expect(el.querySelector('[data-menu="test-reports"]')).not.toBeNull();
     expect(el.querySelector('[data-menu="forum"]')).not.toBeNull();
-  });
-
-  it('links every admin page an ADMIN can open, including the ones that used to be unreachable', () => {
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    for (const p of ['backing-services', 'oidc-providers', 'member-defaults']) {
-      expect(el.querySelector(`[data-menu="${p}"]`)).withContext(p).not.toBeNull();
-    }
-  });
-
-  it('shows Games services only to a games-services admin or runner', () => {
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="games-services"]')).toBeNull();
-    gamesRunner.set(true);
-    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
-    fixture = TestBed.createComponent(AdminComponent);
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="games-services"]')).not.toBeNull();
-  });
-
-  it('shows the Anubis admin to a superadmin only', () => {
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="superadmin/anubis"]')).toBeNull();
-    superadmin.set(true);
-    fixture = TestBed.createComponent(AdminComponent);
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="superadmin/anubis"]')).not.toBeNull();
   });
 
   it('asks for a Discord user ID first and explains why (an ID cannot be taken, a username can)', () => {
@@ -349,7 +316,7 @@ describe('AdminComponent menu — Guided tasks gate', () => {
       imports: [AdminComponent],
       providers: [
         { provide: BffService, useValue: bff },
-        { provide: SessionService, useValue: { isSuperadmin: signal(true), isFleetAdmin: signal(true), isGamesServicesAdmin: signal(false), isGamesServicesRunner: signal(false) } },
+        { provide: SessionService, useValue: { isSuperadmin: signal(true), isFleetAdmin: signal(true) } },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -423,7 +390,7 @@ describe('AdminComponent menu — resolved navigation targets', () => {
     await TestBed.configureTestingModule({
       providers: [
         { provide: BffService, useValue: bff },
-        { provide: SessionService, useValue: { isSuperadmin: signal(true), isFleetAdmin: signal(true), isGamesServicesAdmin: signal(false), isGamesServicesRunner: signal(false) } },
+        { provide: SessionService, useValue: { isSuperadmin: signal(true), isFleetAdmin: signal(true) } },
         provideRouter([{ path: 'admin', children: ADMIN_ROUTES }]),
       ],
     }).compileComponents();

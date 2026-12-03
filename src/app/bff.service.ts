@@ -1229,31 +1229,6 @@ export class BffService {
     });
   }
 
-  // ── Default service roles for new members (/bff/admin/member-defaults) ───────
-  async memberDefaults(): Promise<MemberDefaults> {
-    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
-    if (!r.ok) throw new Error(`Could not load the new-member defaults (HTTP ${r.status}).`);
-    return (await r.json()) as MemberDefaults;
-  }
-
-  async setMemberDefaults(roles: string[]): Promise<MemberDefaults> {
-    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
-      body: JSON.stringify({ roles }),
-    });
-    if (!r.ok) throw new Error(`Could not save the new-member defaults (HTTP ${r.status}).`);
-    return (await r.json()) as MemberDefaults;
-  }
-
-  /** Preview (dryRun=true, the default) or run "give the defaults to existing members with no service role". */
-  async applyMemberDefaultsToExisting(dryRun: boolean): Promise<MemberDefaultsApplyResult> {
-    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults/apply-existing?dryRun=${dryRun}`, {
-      method: 'POST', credentials: 'include',
-    });
-    if (!r.ok) throw new Error(`Could not ${dryRun ? 'preview' : 'apply'} the defaults (HTTP ${r.status}).`);
-    return (await r.json()) as MemberDefaultsApplyResult;
-  }
-
   // ── Node-storage console (ADMIN-capable, BFF /bff/admin/device-storage-pools) ──
   // ADDITIONAL storage an operator ATTACHES to a specific mesh node so services can use
   // SPACE on that node (schema 085). DELIBERATE DIVERGENCE from device-licenses: storage is
@@ -2605,23 +2580,6 @@ export interface RegisterDeviceInput {
 /** One row from oidc_provider_default_roles: a provider name → set of role names
  *  that new users receive when they first register via that identity provider. */
 export interface OidcProviderMapping { provider: string; roles: string[]; }
-
-// ── Default service roles for new members ────────────────────────────────────
-export interface MemberDefaults {
-  domain: string;
-  /** True when at least one service role is given to new members. */
-  enabled: boolean;
-  /** Short names currently given by default, e.g. ["forum","matrix"]. */
-  roles: string[];
-  /** Every service role an admin may choose: short name -> description. */
-  available: Record<string, string>;
-}
-export interface MemberDefaultsApplyResult {
-  wouldChange: number;
-  applied: number;
-  roles?: string[];
-  error?: string;
-}
 
 // ── Node-storage DTOs (mirror the admin-bff storage package shapes, camelCase records) ──
 /** A registered additional-storage pool PINNED to one node. reservedBytes is the operator's
