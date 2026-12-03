@@ -1,4 +1,3 @@
-import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WorkloadConsoleComponent } from './workload-console.component';
 import { BffService, WorkloadPod } from '../bff.service';
@@ -42,7 +41,6 @@ describe('WorkloadConsoleComponent', () => {
       providers: [
         { provide: BffService, useValue: bff },
         { provide: SessionService, useValue: session },
-        provideRouter([]),
       ],
     });
     fixture = TestBed.createComponent(WorkloadConsoleComponent);
@@ -173,22 +171,5 @@ describe('WorkloadConsoleComponent', () => {
       expect(bff.workloadDeletePod).toHaveBeenCalledOnceWith('hugmesh-backend', 'web-abc', undefined);
       expect(bff.workloadStepUp).not.toHaveBeenCalled();
     });
-  });
-
-  it('links the live logs and terminal views the console tells a superadmin about', async () => {
-    configure(true);
-    bff.workloadInspect.and.resolveTo({
-      namespace: 'hugmesh-backend', name: 'web-abc', workload: 'web', phase: 'Running',
-      node: 'pi-1', serviceAccount: 'default', startedAt: null, containers: [],
-      labels: {}, ownerKind: 'ReplicaSet', ownerName: 'web-66',
-    });
-    bff.workloadLogs.and.resolveTo({ log: 'line' } as never);
-    await init();
-    await component.inspect(pod('web-abc'));
-    await component.showTab('logs');
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="wc-link-logs"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="wc-link-terminal"]')).not.toBeNull();
   });
 });
