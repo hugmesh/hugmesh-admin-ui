@@ -23,6 +23,24 @@ export interface UsageStats {
   totalEvents: number;
 }
 
+/** One service's federation state as the admin federation console shows it (admin-bff federationpolicy). */
+export interface FederationRule {
+  domain: string; kind: string; reason?: string | null;
+  /** applied = live; pending = stored, goes live later; failed = the service refused; drifted = was applied, no longer live. */
+  status: 'applied' | 'pending' | 'failed' | 'drifted';
+  detail?: string | null; by?: string; at?: string;
+}
+export interface FederationOverview {
+  service: string; configured: boolean; kinds: string[]; supportsRelays: boolean;
+  enforcing: boolean; liveReadable: boolean;
+  rules: FederationRule[]; unmanaged: { domain: string; kind: string }[];
+  peers: string[]; relays: string[]; note?: string;
+}
+export interface FederationAuditEntry {
+  id: string; at: string; actor: string; service: string; action: string;
+  domain?: string; kind?: string; outcome: string; detail?: string;
+}
+
 /**
  * Talks to the Spring admin BFF (backend namespace, behind the gateway), which
  * brokers to Casdoor through the hugmesh-pki gateway. As a federated remote
@@ -997,6 +1015,49 @@ export class BffService {
     }
   }
 
+  // ── Federation console (ADMIN): remote-server allow/block rules, relays, audit ──────────────
+  //   GET  /bff/admin/federation/{service}            → FederationOverview
+  //   POST /bff/admin/federation/{service}/rules      → add    (X-FederationPolicy-StepUp)
+  //   POST /bff/admin/federation/{service}/rules/remove
+  //   POST /bff/admin/federation/{service}/relays[/remove]
+  //   GET  /bff/admin/federation/audit                → { entries }
+  async federationOverview(service: string): Promise<FederationOverview> {
+    const r = await fetch(`${CFG.bff}/bff/admin/federation/${encodeURIComponent(service)}`, { credentials: 'include', cache: 'no-store' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  private async federationPost(path: string, body: unknown, stepUpToken?: string): Promise<{ status: string; detail?: string }> {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (stepUpToken) headers['X-FederationPolicy-StepUp'] = stepUpToken;
+    const r = await fetch(`${CFG.bff}/bff/admin/federation/${path}`, {
+      method: 'POST', headers, credentials: 'include', cache: 'no-store', body: JSON.stringify(body),
+    });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  federationAddRule(service: string, kind: string, domain: string, reason: string, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/rules`, { kind, domain, reason }, stepUpToken);
+  }
+  federationRemoveRule(service: string, kind: string, domain: string, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/rules/remove`, { kind, domain }, stepUpToken);
+  }
+  federationRelay(service: string, url: string, add: boolean, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/relays${add ? '' : '/remove'}`, { url }, stepUpToken);
+  }
+
+  /** The change audit; degrades to [] on a denied/failed read (the never-throw list convention). */
+  async federationAudit(): Promise<FederationAuditEntry[]> {
+    try {
+      const r = await fetch(`${CFG.bff}/bff/admin/federation/audit?limit=100`, { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) return [];
+      return (await r.json())?.entries ?? [];
+    } catch {
+      return [];
+    }
+  }
+
   // ── Device PENDING pick-list (machine_key_fp AUTO-CAPTURE; SUPERADMIN assigns) ──
   // The single source of truth for a device's identity is HEADSCALE (it mints the
   // machine keys). The superadmin picks a headscale-ENROLLED node from this pending
@@ -1072,6 +1133,33 @@ export class BffService {
 
   /** Every imported VPN config + every active assignment (own-domain for an ADMIN,
    *  all brands for a SUPERADMIN — the BFF scopes the read). */
+  // ── Mesh-extension pools (ADMIN/SUPERADMIN, BFF /bff/admin/extension-pools) ──────
+  // Joined desktops and edge devices (hugmesh-generator docs/MESH-EXTENSION.md) join the
+  // cluster tainted; an admin adds one to an AI task or to the agents' GPU pool here. The BFF
+  // is authoritative (hasAnyRole ADMIN, SUPERADMIN) and ships dark: `enabled: false` means
+  // app.extension-pools.enabled is off and every change answers 503.
+  async extensionPools(): Promise<ExtensionPoolsView> {
+    const r = await fetch(`${CFG.bff}/bff/admin/extension-pools`, { credentials: 'include' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  async addToExtensionPool(node: string, pool: string): Promise<ExtensionNodeRow> {
+    return this.extensionPoolChange('PUT', node, pool);
+  }
+
+  async removeFromExtensionPool(node: string, pool: string): Promise<ExtensionNodeRow> {
+    return this.extensionPoolChange('DELETE', node, pool);
+  }
+
+  private async extensionPoolChange(method: 'PUT' | 'DELETE', node: string, pool: string): Promise<ExtensionNodeRow> {
+    const r = await fetch(
+      `${CFG.bff}/bff/admin/extension-pools/nodes/${encodeURIComponent(node)}/pools/${encodeURIComponent(pool)}`,
+      { method, credentials: 'include' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
   async egressVpn(): Promise<{ configs: VpnConfigRow[]; assignments: VpnNodeAssignmentRow[] }> {
     const r = await fetch(`${CFG.bff}/bff/admin/egress-vpn`, { credentials: 'include' });
     if (!r.ok) return { configs: [], assignments: [] };
@@ -1224,6 +1312,31 @@ export class BffService {
     await fetch(`${CFG.bff}/bff/admin/oidc-providers/${encodeURIComponent(provider)}/roles`, {
       method: 'DELETE', credentials: 'include',
     });
+  }
+
+  // ── Default service roles for new members (/bff/admin/member-defaults) ───────
+  async memberDefaults(): Promise<MemberDefaults> {
+    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
+    if (!r.ok) throw new Error(`Could not load the new-member defaults (HTTP ${r.status}).`);
+    return (await r.json()) as MemberDefaults;
+  }
+
+  async setMemberDefaults(roles: string[]): Promise<MemberDefaults> {
+    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ roles }),
+    });
+    if (!r.ok) throw new Error(`Could not save the new-member defaults (HTTP ${r.status}).`);
+    return (await r.json()) as MemberDefaults;
+  }
+
+  /** Preview (dryRun=true, the default) or run "give the defaults to existing members with no service role". */
+  async applyMemberDefaultsToExisting(dryRun: boolean): Promise<MemberDefaultsApplyResult> {
+    const r = await fetch(`${CFG.bff}/bff/admin/member-defaults/apply-existing?dryRun=${dryRun}`, {
+      method: 'POST', credentials: 'include',
+    });
+    if (!r.ok) throw new Error(`Could not ${dryRun ? 'preview' : 'apply'} the defaults (HTTP ${r.status}).`);
+    return (await r.json()) as MemberDefaultsApplyResult;
   }
 
   // ── Node-storage console (ADMIN-capable, BFF /bff/admin/device-storage-pools) ──
@@ -2578,6 +2691,23 @@ export interface RegisterDeviceInput {
  *  that new users receive when they first register via that identity provider. */
 export interface OidcProviderMapping { provider: string; roles: string[]; }
 
+// ── Default service roles for new members ────────────────────────────────────
+export interface MemberDefaults {
+  domain: string;
+  /** True when at least one service role is given to new members. */
+  enabled: boolean;
+  /** Short names currently given by default, e.g. ["forum","matrix"]. */
+  roles: string[];
+  /** Every service role an admin may choose: short name -> description. */
+  available: Record<string, string>;
+}
+export interface MemberDefaultsApplyResult {
+  wouldChange: number;
+  applied: number;
+  roles?: string[];
+  error?: string;
+}
+
 // ── Node-storage DTOs (mirror the admin-bff storage package shapes, camelCase records) ──
 /** A registered additional-storage pool PINNED to one node. reservedBytes is the operator's
  *  capacity claim (the node-agent df is authoritative); propagationState surfaces the
@@ -2720,6 +2850,25 @@ export interface VpnConfigRow {
 }
 /** One (config × NODE|DOMAIN) assignment (vpn_node_assignment) — which public pods
  *  egress via the VPN; optional per-service serviceSlug. */
+/** One mesh-extension node (admin-bff ExtensionNode). */
+export interface ExtensionNodeRow {
+  name: string;
+  /** The admin whose verified login approved the node ('' when unknown). */
+  admin: string;
+  edgeAi: boolean;
+  /** The GPU compute share its token grants, in percent. */
+  gpuShare: number | null;
+  /** 'agent-gpu' or 'ai-task:<task>'. */
+  pools: string[];
+}
+
+/** GET /bff/admin/extension-pools. */
+export interface ExtensionPoolsView {
+  enabled: boolean;
+  pools: string[];
+  nodes: ExtensionNodeRow[];
+}
+
 export interface VpnNodeAssignmentRow {
   id: string;
   configId: string;

@@ -27,8 +27,11 @@ import { StoragePoolsComponent } from './storage-pools.component';
 import { DeviceRadiosComponent } from './device-radios.component';
 import { DomainCapabilitiesComponent } from './domain-capabilities.component';
 import { EgressVpnComponent } from './egress-vpn.component';
+import { ExtensionPoolsComponent } from './extension-pools.component';
 import { SuperadminDomainsComponent } from './superadmin-domains.component';
 import { OidcProviderRolesComponent } from './oidc-provider-roles.component';
+import { MemberDefaultsComponent } from './member-defaults.component';
+import { FederationComponent } from './federation.component';
 import { GamesServicesComponent } from './games-services/games-services.component';
 import { AnubisAdminComponent } from './anubis-admin.component';
 import { DesktopGovernanceComponent } from './desktop-governance/desktop-governance.component';
@@ -83,6 +86,8 @@ import { workloadConsoleGuard } from './workload-console.guard';
  *  a subject's FLEET_ADMIN subscription; additionally superadmin-guarded, step-up gated), and
  *  /admin/superadmin/domains (the SUPERADMIN-only Domains console over the domain_registry
  *  brand list — multi-tenancy PR9, additionally superadmin-guarded), and
+ *  /admin/member-defaults (which service roles every NEW member receives by default; ADMIN),
+ *  /admin/federation (allow/block remote servers, relays, audit per service; ADMIN), and
  *  /admin/oidc-providers (configure which roles new users auto-receive when registering via
  *  a given OIDC identity provider — domain-scoped for admins, all-domains for superadmin), and
  *  /admin/node-storage (attach + register ADDITIONAL node-pinned storage so designated services
@@ -206,8 +211,14 @@ export const ADMIN_ROUTES: Routes = [
   // the BFF scopes it (a domain ADMIN to their own domain, a SUPERADMIN to every domain).
   { path: 'tor-addresses', component: TorAddressesComponent },
   { path: 'egress-vpn', component: EgressVpnComponent, canActivate: [superadminGuard] },
+  // Mesh-extension pools over admin-bff /bff/admin/extension-pools: add a joined desktop or
+  // edge device to an AI task or the agents' GPU pool. A plain console like the others: the
+  // host shell gates /admin/**, and the BFF refuses anyone but ADMIN and SUPERADMIN.
+  { path: 'extension-pools', component: ExtensionPoolsComponent },
   { path: 'superadmin/domains', component: SuperadminDomainsComponent, canActivate: [superadminGuard] },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
+  { path: 'member-defaults', component: MemberDefaultsComponent },
+  { path: 'federation', component: FederationComponent },
   { path: 'desktop', component: DesktopGovernanceComponent },
   { path: 'games-services', component: GamesServicesComponent, canActivate: [gamesServicesGuard] },
   { path: 'superadmin/anubis', component: AnubisAdminComponent, canActivate: [superadminGuard] },
