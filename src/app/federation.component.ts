@@ -111,13 +111,6 @@ export class FederationComponent implements OnInit {
     });
   }
 
-  async setEnforcement(on: boolean): Promise<void> {
-    await this.runGated('federation policy engine change', async () => {
-      this.report(await this.bff.federationSetEnforcement(this.service(), on), on ? 'the policy engine' : 'turning the policy engine off');
-      await this.load();
-    });
-  }
-
   async addRelay(): Promise<void> {
     const url = this.relayUrl.trim();
     if (!url.startsWith('https://')) {
