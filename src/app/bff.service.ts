@@ -23,6 +23,24 @@ export interface UsageStats {
   totalEvents: number;
 }
 
+/** One service's federation state as the admin federation console shows it (admin-bff federationpolicy). */
+export interface FederationRule {
+  domain: string; kind: string; reason?: string | null;
+  /** applied = live; pending = stored, goes live later; failed = the service refused; drifted = was applied, no longer live. */
+  status: 'applied' | 'pending' | 'failed' | 'drifted';
+  detail?: string | null; by?: string; at?: string;
+}
+export interface FederationOverview {
+  service: string; configured: boolean; kinds: string[]; supportsRelays: boolean;
+  enforcing: boolean; liveReadable: boolean;
+  rules: FederationRule[]; unmanaged: { domain: string; kind: string }[];
+  peers: string[]; relays: string[]; note?: string;
+}
+export interface FederationAuditEntry {
+  id: string; at: string; actor: string; service: string; action: string;
+  domain?: string; kind?: string; outcome: string; detail?: string;
+}
+
 /**
  * Talks to the Spring admin BFF (backend namespace, behind the gateway), which
  * brokers to Casdoor through the hugmesh-pki gateway. As a federated remote
@@ -992,6 +1010,49 @@ export class BffService {
       if (!r.ok) return [];
       const body = await r.json();
       return Array.isArray(body) ? body : (body?.issued ?? []);
+    } catch {
+      return [];
+    }
+  }
+
+  // ── Federation console (ADMIN): remote-server allow/block rules, relays, audit ──────────────
+  //   GET  /bff/admin/federation/{service}            → FederationOverview
+  //   POST /bff/admin/federation/{service}/rules      → add    (X-FederationPolicy-StepUp)
+  //   POST /bff/admin/federation/{service}/rules/remove
+  //   POST /bff/admin/federation/{service}/relays[/remove]
+  //   GET  /bff/admin/federation/audit                → { entries }
+  async federationOverview(service: string): Promise<FederationOverview> {
+    const r = await fetch(`${CFG.bff}/bff/admin/federation/${encodeURIComponent(service)}`, { credentials: 'include', cache: 'no-store' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  private async federationPost(path: string, body: unknown, stepUpToken?: string): Promise<{ status: string; detail?: string }> {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (stepUpToken) headers['X-FederationPolicy-StepUp'] = stepUpToken;
+    const r = await fetch(`${CFG.bff}/bff/admin/federation/${path}`, {
+      method: 'POST', headers, credentials: 'include', cache: 'no-store', body: JSON.stringify(body),
+    });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  federationAddRule(service: string, kind: string, domain: string, reason: string, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/rules`, { kind, domain, reason }, stepUpToken);
+  }
+  federationRemoveRule(service: string, kind: string, domain: string, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/rules/remove`, { kind, domain }, stepUpToken);
+  }
+  federationRelay(service: string, url: string, add: boolean, stepUpToken?: string) {
+    return this.federationPost(`${encodeURIComponent(service)}/relays${add ? '' : '/remove'}`, { url }, stepUpToken);
+  }
+
+  /** The change audit; degrades to [] on a denied/failed read (the never-throw list convention). */
+  async federationAudit(): Promise<FederationAuditEntry[]> {
+    try {
+      const r = await fetch(`${CFG.bff}/bff/admin/federation/audit?limit=100`, { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) return [];
+      return (await r.json())?.entries ?? [];
     } catch {
       return [];
     }

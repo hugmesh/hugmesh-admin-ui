@@ -31,6 +31,7 @@ import { ExtensionPoolsComponent } from './extension-pools.component';
 import { SuperadminDomainsComponent } from './superadmin-domains.component';
 import { OidcProviderRolesComponent } from './oidc-provider-roles.component';
 import { MemberDefaultsComponent } from './member-defaults.component';
+import { FederationComponent } from './federation.component';
 import { GamesServicesComponent } from './games-services/games-services.component';
 import { AnubisAdminComponent } from './anubis-admin.component';
 import { DesktopGovernanceComponent } from './desktop-governance/desktop-governance.component';
@@ -84,7 +85,8 @@ import { workloadConsoleGuard } from './workload-console.guard';
  *  a subject's FLEET_ADMIN subscription; additionally superadmin-guarded, step-up gated), and
  *  /admin/superadmin/domains (the SUPERADMIN-only Domains console over the domain_registry
  *  brand list — multi-tenancy PR9, additionally superadmin-guarded), and
- *  /admin/member-defaults (which service roles every NEW member receives by default; ADMIN), and
+ *  /admin/member-defaults (which service roles every NEW member receives by default; ADMIN),
+ *  /admin/federation (allow/block remote servers, relays, audit per service; ADMIN), and
  *  /admin/oidc-providers (configure which roles new users auto-receive when registering via
  *  a given OIDC identity provider — domain-scoped for admins, all-domains for superadmin), and
  *  /admin/node-storage (attach + register ADDITIONAL node-pinned storage so designated services
@@ -212,6 +214,7 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'superadmin/domains', component: SuperadminDomainsComponent, canActivate: [superadminGuard] },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'member-defaults', component: MemberDefaultsComponent },
+  { path: 'federation', component: FederationComponent },
   { path: 'desktop', component: DesktopGovernanceComponent },
   { path: 'games-services', component: GamesServicesComponent, canActivate: [gamesServicesGuard] },
   { path: 'superadmin/anubis', component: AnubisAdminComponent, canActivate: [superadminGuard] },
