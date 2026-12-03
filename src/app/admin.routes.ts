@@ -203,10 +203,10 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'mesh-tokens', component: MeshTokensComponent, canActivate: [adminGuard] },
   { path: 'domain-capabilities', component: DomainCapabilitiesComponent },
   { path: 'egress-vpn', component: EgressVpnComponent, canActivate: [superadminGuard] },
-  // Mesh-extension pools (ADMIN/SUPERADMIN) over admin-bff /bff/admin/extension-pools: add a
-  // joined desktop or edge device to an AI task or the agents' GPU pool. adminGuard as on
-  // mesh-tokens (admins run this, not only superadmins); the BFF stays authoritative.
-  { path: 'extension-pools', component: ExtensionPoolsComponent, canActivate: [adminGuard] },
+  // Mesh-extension pools over admin-bff /bff/admin/extension-pools: add a joined desktop or
+  // edge device to an AI task or the agents' GPU pool. A plain console like the others: the
+  // host shell gates /admin/**, and the BFF refuses anyone but ADMIN and SUPERADMIN.
+  { path: 'extension-pools', component: ExtensionPoolsComponent },
   { path: 'superadmin/domains', component: SuperadminDomainsComponent, canActivate: [superadminGuard] },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'desktop', component: DesktopGovernanceComponent },
