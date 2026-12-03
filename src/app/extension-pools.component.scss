@@ -1,0 +1,47 @@
+.hug-extension-pools {
+  display: block;
+  max-width: 64rem;
+}
+
+.ep-intro {
+  margin-bottom: 1rem;
+}
+
+.ep-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 1rem;
+
+  th,
+  td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--hug-border, #d0d4da);
+    text-align: left;
+  }
+
+  td input[type='checkbox'] {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.ep-ok {
+  color: var(--hug-ok, #1b6e3a);
+}
+
+.ep-err {
+  color: var(--hug-danger, #a4161a);
+}
+
+.ep-dark {
+  color: var(--hug-muted, #5c6370);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

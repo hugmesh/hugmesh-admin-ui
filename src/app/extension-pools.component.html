@@ -1,0 +1,66 @@
+<section class="hug-extension-pools" data-testid="extension-pools-view" aria-labelledby="ep-heading">
+  <h2 id="ep-heading">Mesh extension pools</h2>
+  <p class="ep-intro">
+    Desktops and edge devices that joined this mesh's cluster run nothing until you add them to a
+    pool. Add a node to an AI task to let that task run on it, or add a node with edge AI to the
+    agents' GPU pool to let agents use its GPU, held to the share its token grants.
+  </p>
+
+  <p *ngIf="view().kind === 'loading'" data-testid="ep-loading" role="status">Loading nodes…</p>
+
+  <p *ngIf="view().kind === 'dark'" class="ep-dark" data-testid="ep-dark" role="status">
+    Extension pools are not enabled on this mesh. An operator turns them on with
+    <code>app.extension-pools.enabled=true</code> on admin-bff.
+  </p>
+
+  <p *ngIf="view().kind === 'error'" class="ep-err" data-testid="ep-error" role="alert">
+    {{ $any(view()).reason }}
+  </p>
+
+  <ng-container *ngIf="view().kind === 'ready'">
+    <p *ngIf="nodes().length === 0" data-testid="ep-empty">No mesh-extension node has joined yet.</p>
+
+    <table *ngIf="nodes().length > 0" class="ep-table" data-testid="ep-table">
+      <caption class="visually-hidden">Mesh-extension nodes and their pools</caption>
+      <thead>
+        <tr>
+          <th scope="col">Node</th>
+          <th scope="col">Approved by</th>
+          <th scope="col">Edge AI</th>
+          <th scope="col" *ngFor="let pool of pools()">{{ poolLabel(pool) }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let node of nodes()" [attr.data-testid]="'ep-node-' + node.name">
+          <th scope="row">{{ node.name }}</th>
+          <td>{{ node.admin || '—' }}</td>
+          <td>
+            <span *ngIf="node.edgeAi">Yes{{ node.gpuShare !== null ? ', ' + node.gpuShare + '% of the GPU' : '' }}</span>
+            <span *ngIf="!node.edgeAi">No</span>
+          </td>
+          <td *ngFor="let pool of pools()">
+            <input
+              type="checkbox"
+              [attr.data-testid]="'ep-toggle-' + node.name + '-' + pool"
+              [checked]="inPool(node, pool)"
+              [disabled]="isBusy(node, pool) || (!inPool(node, pool) && !canJoin(node, pool))"
+              [attr.aria-label]="poolLabel(pool) + ' for ' + node.name"
+              [title]="!canJoin(node, pool) ? 'Only a node with edge AI can join the GPU pool' : ''"
+              (change)="toggle(node, pool)"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p
+      *ngIf="note() as n"
+      [class.ep-ok]="n.ok"
+      [class.ep-err]="!n.ok"
+      data-testid="ep-note"
+      [attr.role]="n.ok ? 'status' : 'alert'"
+    >{{ n.text }}</p>
+
+    <button type="button" data-testid="ep-reload" (click)="load()">Reload</button>
+  </ng-container>
+</section>

@@ -27,6 +27,7 @@ import { StoragePoolsComponent } from './storage-pools.component';
 import { DeviceRadiosComponent } from './device-radios.component';
 import { DomainCapabilitiesComponent } from './domain-capabilities.component';
 import { EgressVpnComponent } from './egress-vpn.component';
+import { ExtensionPoolsComponent } from './extension-pools.component';
 import { SuperadminDomainsComponent } from './superadmin-domains.component';
 import { OidcProviderRolesComponent } from './oidc-provider-roles.component';
 import { GamesServicesComponent } from './games-services/games-services.component';
@@ -202,6 +203,10 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'mesh-tokens', component: MeshTokensComponent, canActivate: [adminGuard] },
   { path: 'domain-capabilities', component: DomainCapabilitiesComponent },
   { path: 'egress-vpn', component: EgressVpnComponent, canActivate: [superadminGuard] },
+  // Mesh-extension pools (ADMIN/SUPERADMIN) over admin-bff /bff/admin/extension-pools: add a
+  // joined desktop or edge device to an AI task or the agents' GPU pool. adminGuard as on
+  // mesh-tokens (admins run this, not only superadmins); the BFF stays authoritative.
+  { path: 'extension-pools', component: ExtensionPoolsComponent, canActivate: [adminGuard] },
   { path: 'superadmin/domains', component: SuperadminDomainsComponent, canActivate: [superadminGuard] },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'desktop', component: DesktopGovernanceComponent },
