@@ -100,7 +100,7 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
     expect(byPath('superadmin/anubis')!.component).toBe(AnubisAdminComponent);
   });
 
-  it('exposes exactly the forty-one admin views the host expects (incl. delegation + the roles grant/revoke console + appeals + account-appeals + the self-service security/MFA console + device-licenses + device-pending + phone-fleet + my-fleet + fleet-entitlements + node-storage + device-radios + mesh-tokens + domain-capabilities + desktop governance + egress-vpn + superadmin/domains + oidc-providers + games-services + superadmin/anubis + cloud-backups + backing-services + image-gen + per-domain themes + the HIDDEN-tier workloads console + its logs/terminal sub-views)', () => {
+  it('exposes exactly the forty-two admin views the host expects (incl. delegation + the roles grant/revoke console + appeals + account-appeals + the self-service security/MFA console + device-licenses + device-pending + phone-fleet + my-fleet + fleet-entitlements + node-storage + device-radios + mesh-tokens + domain-capabilities + desktop governance + egress-vpn + extension-pools + superadmin/domains + oidc-providers + games-services + superadmin/anubis + cloud-backups + backing-services + image-gen + per-domain themes + the HIDDEN-tier workloads console + its logs/terminal sub-views)', () => {
     expect(ADMIN_ROUTES.map((r) => r.path)).toEqual([
       '',
       'usage',
@@ -135,6 +135,7 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
       'mesh-tokens',
       'domain-capabilities',
       'egress-vpn',
+      'extension-pools',
       'superadmin/domains',
       'oidc-providers',
       'desktop',
@@ -311,6 +312,7 @@ describe('ADMIN_ROUTES (exposed ./routes federation contract)', () => {
     'mesh-tokens': [adminGuard],
     'domain-capabilities': undefined,
     'egress-vpn': [superadminGuard],
+    'extension-pools': undefined,
     'superadmin/domains': [superadminGuard],
     'oidc-providers': undefined,
     'desktop': undefined,
