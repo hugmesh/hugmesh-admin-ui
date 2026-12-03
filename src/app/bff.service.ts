@@ -1048,33 +1048,6 @@ export class BffService {
 
   /** Every imported VPN config + every active assignment (own-domain for an ADMIN,
    *  all brands for a SUPERADMIN — the BFF scopes the read). */
-  // ── Mesh-extension pools (ADMIN/SUPERADMIN, BFF /bff/admin/extension-pools) ──────
-  // Joined desktops and edge devices (hugmesh-generator docs/MESH-EXTENSION.md) join the
-  // cluster tainted; an admin adds one to an AI task or to the agents' GPU pool here. The BFF
-  // is authoritative (hasAnyRole ADMIN, SUPERADMIN) and ships dark: `enabled: false` means
-  // app.extension-pools.enabled is off and every change answers 503.
-  async extensionPools(): Promise<ExtensionPoolsView> {
-    const r = await fetch(`${CFG.bff}/bff/admin/extension-pools`, { credentials: 'include' });
-    if (r.ok) return r.json();
-    throw await this.bffError(r);
-  }
-
-  async addToExtensionPool(node: string, pool: string): Promise<ExtensionNodeRow> {
-    return this.extensionPoolChange('PUT', node, pool);
-  }
-
-  async removeFromExtensionPool(node: string, pool: string): Promise<ExtensionNodeRow> {
-    return this.extensionPoolChange('DELETE', node, pool);
-  }
-
-  private async extensionPoolChange(method: 'PUT' | 'DELETE', node: string, pool: string): Promise<ExtensionNodeRow> {
-    const r = await fetch(
-      `${CFG.bff}/bff/admin/extension-pools/nodes/${encodeURIComponent(node)}/pools/${encodeURIComponent(pool)}`,
-      { method, credentials: 'include' });
-    if (r.ok) return r.json();
-    throw await this.bffError(r);
-  }
-
   async egressVpn(): Promise<{ configs: VpnConfigRow[]; assignments: VpnNodeAssignmentRow[] }> {
     const r = await fetch(`${CFG.bff}/bff/admin/egress-vpn`, { credentials: 'include' });
     if (!r.ok) return { configs: [], assignments: [] };
@@ -2723,25 +2696,6 @@ export interface VpnConfigRow {
 }
 /** One (config × NODE|DOMAIN) assignment (vpn_node_assignment) — which public pods
  *  egress via the VPN; optional per-service serviceSlug. */
-/** One mesh-extension node (admin-bff ExtensionNode). */
-export interface ExtensionNodeRow {
-  name: string;
-  /** The admin whose verified login approved the node ('' when unknown). */
-  admin: string;
-  edgeAi: boolean;
-  /** The GPU compute share its token grants, in percent. */
-  gpuShare: number | null;
-  /** 'agent-gpu' or 'ai-task:<task>'. */
-  pools: string[];
-}
-
-/** GET /bff/admin/extension-pools. */
-export interface ExtensionPoolsView {
-  enabled: boolean;
-  pools: string[];
-  nodes: ExtensionNodeRow[];
-}
-
 export interface VpnNodeAssignmentRow {
   id: string;
   configId: string;
