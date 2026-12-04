@@ -73,7 +73,6 @@ export class AdminComponent implements OnInit {
     { path: 'test-reports', label: 'Test reports' },
     { path: 'image-gen', label: 'Image generation' },
     { path: 'forum', label: 'Forum admin' },
-    { path: 'members', label: 'Add members' },
     { path: 'member-defaults', label: 'New member defaults' },
     { path: 'federation', label: 'Federation' },
     { path: 'oidc-providers', label: 'OIDC provider roles' },
@@ -97,7 +96,6 @@ export class AdminComponent implements OnInit {
     { path: 'desktop', label: 'Desktop governance' },
     { path: 'egress-vpn', label: 'Egress VPN', superadminOnly: true },
     { path: 'superadmin/domains', label: 'Domains', superadminOnly: true },
-    { path: 'superadmin/go-live', label: 'Go live', superadminOnly: true },
     // HIDDEN tier — surfaced ONLY when the server-confirmed workload capability probe passes.
     { path: 'workloads', label: 'Workload console', hidden: true },
   ];
