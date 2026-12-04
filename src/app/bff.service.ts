@@ -1317,6 +1317,43 @@ export class BffService {
     });
   }
 
+  // ── Add a member with a first password, give/take roles (/bff/admin/members) ─
+  async memberGrantableRoles(): Promise<string[]> {
+    const r = await fetch(`${CFG.bff}/bff/admin/members/grantable-roles`, { credentials: 'include', cache: 'no-store' });
+    return r.ok ? r.json() : [];
+  }
+
+  async memberCreate(body: { username: string; email: string | null; password: string | null; roles: string[] }):
+      Promise<{ username: string; password: string | null; roles: string[]; mustChangePassword: boolean }> {
+    const r = await fetch(`${CFG.bff}/bff/admin/members`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include', cache: 'no-store',
+      body: JSON.stringify(body),
+    });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  async memberRole(role: string, user: string, grant: boolean): Promise<void> {
+    const r = await fetch(`${CFG.bff}/bff/admin/members/roles/${encodeURIComponent(role)}/${encodeURIComponent(user)}`, {
+      method: grant ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      cache: 'no-store', body: grant ? '{}' : undefined,
+    });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
+  // ── Go-live setup (/bff/admin/go-live, SUPERADMIN) ───────────────────────────
+  async goLiveProviders(): Promise<GoLiveProviders> {
+    const r = await fetch(`${CFG.bff}/bff/admin/go-live/providers`, { credentials: 'include', cache: 'no-store' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
+  async goLiveStatus(): Promise<{ enabled: boolean; intents: Record<string, unknown>[]; hostAgent?: string }> {
+    const r = await fetch(`${CFG.bff}/bff/admin/go-live`, { credentials: 'include', cache: 'no-store' });
+    if (r.ok) return r.json();
+    throw await this.bffError(r);
+  }
+
   // ── Default service roles for new members (/bff/admin/member-defaults) ───────
   async memberDefaults(): Promise<MemberDefaults> {
     const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
@@ -3433,3 +3470,10 @@ export interface TorNewAddressResult {
   requestCount: number;
   status: string;
 }
+
+/** One go-live provider from the admin-bff catalog. */
+export interface GoLiveProvider {
+  key: string; label: string; exposureModel: string; deepLink: string;
+  requiredInputs: string[]; artifacts: string[]; apiDriver: boolean; notes: string;
+}
+export interface GoLiveProviders { providers: GoLiveProvider[]; exposureModels: string[] }

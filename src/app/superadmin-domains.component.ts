@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BffService, CreateDomainRequest, DomainResponse } from './bff.service';
 
 /**
@@ -21,7 +22,7 @@ import { BffService, CreateDomainRequest, DomainResponse } from './bff.service';
 @Component({
   selector: 'hug-superadmin-domains',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './superadmin-domains.component.html',
   styleUrl: './superadmin-domains.component.scss',
 })
@@ -29,6 +30,15 @@ export class SuperadminDomainsComponent implements OnInit {
   private readonly bff = inject(BffService);
 
   readonly domains = signal<DomainResponse[]>([]);
+
+  /** The host this console is open on, and the base domain to offer for registering when it is not in the registry. */
+  readonly host = location.hostname;
+  readonly suggested = this.host.split('.').slice(-2).join('.');
+  readonly loaded = signal(false);
+  readonly currentRegistered = computed(() =>
+    this.domains().some((d) => this.host === d.clusterDomain || this.host.endsWith('.' + d.clusterDomain)));
+  readonly showCurrentBanner = computed(() =>
+    this.loaded() && !this.currentRegistered() && !!this.host && this.host !== 'localhost' && !/^[0-9.]+$/.test(this.host));
 
   /** Register-domain form state (mirrors the CreateDomainRequest DTO field names). */
   clusterDomain = '';
@@ -44,6 +54,12 @@ export class SuperadminDomainsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.domains.set(await this.bff.listDomains());
+    this.loaded.set(true);
+  }
+
+  /** Fill the form with the domain this console is open on. */
+  useCurrent(): void {
+    this.clusterDomain = this.suggested;
   }
 
   /**
