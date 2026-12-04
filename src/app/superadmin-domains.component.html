@@ -5,6 +5,15 @@
     which domains exist (the twin of the build-time brands list). Superadmin only.
   </p>
 
+  <div *ngIf="showCurrentBanner()" class="sd-current" role="status" data-testid="sd-current-domain">
+    <p>
+      You are on <strong>{{ host }}</strong>, but <strong>{{ suggested }}</strong> is not in this list yet. Register it so the
+      platform knows it is a domain it serves.
+    </p>
+    <button type="button" data-testid="sd-use-current" (click)="useCurrent()">Fill in {{ suggested }}</button>
+    <a routerLink="../go-live">Set up public access (Cloudflare and others)</a>
+  </div>
+
   <form (ngSubmit)="register()" novalidate aria-labelledby="sd-form-heading" aria-describedby="sd-form-help">
     <h3 id="sd-form-heading">Register a domain</h3>
     <p id="sd-form-help" class="field-help">

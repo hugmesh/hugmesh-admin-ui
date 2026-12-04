@@ -1,0 +1,71 @@
+<section class="hug-superadmin-go-live" data-testid="go-live-view" aria-labelledby="gl-heading">
+  <h2 id="gl-heading">Go live</h2>
+  <p>
+    Make this mesh reachable on a public domain. Pick how, then follow the steps. Nothing here holds a provider token or
+    changes anything at the provider: you do those steps in the provider's own dashboard, and the host agent applies what
+    is recorded here.
+  </p>
+
+  <p *ngIf="error()" role="alert" data-testid="gl-error">{{ error() }}</p>
+
+  <label for="gl-domain">Your domain</label>
+  <input id="gl-domain" data-testid="gl-domain" [ngModel]="domain()" (ngModelChange)="setDomain($event)" name="domain"
+         autocomplete="off" placeholder="example.com" aria-describedby="gl-domain-help" />
+  <span id="gl-domain-help" class="field-help">The base domain you own. The hostnames below are worked out from it.</span>
+
+  <fieldset>
+    <legend>How will it reach the internet?</legend>
+    <label *ngFor="let p of providers()" class="gl-provider">
+      <input type="radio" name="provider" [value]="p.key" [ngModel]="picked()" (ngModelChange)="picked.set($event)"
+             [attr.data-testid]="'gl-provider-' + p.key" />
+      {{ p.label }}
+    </label>
+  </fieldset>
+
+  <ng-container *ngIf="provider() as p">
+    <h3>{{ p.label }}</h3>
+    <p>{{ p.notes }}</p>
+    <p><a [href]="p.deepLink" target="_blank" rel="noopener noreferrer" data-testid="gl-open-provider">Open {{ p.label }}</a></p>
+
+    <ng-container *ngIf="p.key === 'cloudflare-tunnel'">
+      <ol data-testid="gl-cloudflare-steps">
+        <li>Add your domain to Cloudflare and point the registrar's nameservers at the two Cloudflare ones it shows you.</li>
+        <li>In Zero Trust: Networks → Tunnels → create a tunnel (type “Cloudflared”). Copy its token into the mesh's key store (<code>keys/cloudflared/TUNNEL_TOKEN</code>); never paste it into a chat or this page.</li>
+        <li>
+          On the tunnel's “Published application routes” tab add one route per hostname below. Service type
+          <code>HTTPS</code>, URL <code>localhost:8488</code>, and under Additional settings → TLS turn on “No TLS Verify”.
+        </li>
+        <li>
+          In the domain's DNS add a proxied CNAME for each hostname pointing at
+          <code>&lt;tunnel-id&gt;.cfargotunnel.com</code>. The <code>*</code> wildcard needs its own CNAME; the apex is
+          a CNAME too (Cloudflare flattens it).
+        </li>
+        <li>Wait for DNS to settle (a few minutes), then open the site in a private window. Your own router may cache a
+          “no such name” answer for a new hostname for a while; a different network or VPN skips that.</li>
+      </ol>
+    </ng-container>
+
+    <ng-container *ngIf="p.key !== 'cloudflare-tunnel'">
+      <p>You will need: <strong>{{ p.requiredInputs.join(', ') }}</strong>. The platform produces: {{ p.artifacts.join(', ') }}.</p>
+    </ng-container>
+
+    <h3>Hostnames to create</h3>
+    <p *ngIf="!hostnames().length" class="field-help">Type your domain above.</p>
+    <table *ngIf="hostnames().length" data-testid="gl-hostnames">
+      <thead><tr><th scope="col">Hostname</th><th scope="col">What it is for</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let h of hostnames()"><td><code>{{ h.host }}</code></td><td>{{ h.why }}</td></tr>
+      </tbody>
+    </table>
+  </ng-container>
+
+  <h3>Recorded</h3>
+  <ng-container *ngIf="status() as s">
+    <p data-testid="gl-recording">
+      {{ s.enabled ? 'Recording go-live intents is on.' : 'Recording go-live intents is switched off on this mesh, so nothing is applied by the host agent from here.' }}
+    </p>
+    <p *ngIf="!s.intents.length" class="field-help">No go-live intents recorded yet.</p>
+    <ul *ngIf="s.intents.length"><li *ngFor="let i of s.intents">{{ i['provider'] }} — {{ i['domain'] }} ({{ i['status'] }})</li></ul>
+    <p *ngIf="s.hostAgent" class="field-help">{{ s.hostAgent }}</p>
+  </ng-container>
+</section>

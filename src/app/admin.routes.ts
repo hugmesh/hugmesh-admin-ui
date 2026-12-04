@@ -46,6 +46,8 @@ import { MfaSecurityComponent } from './mfa/mfa-security.component';
 import { MeshTokensComponent } from './mesh-tokens.component';
 import { adminGuard } from './admin.guard';
 import { superadminGuard } from './superadmin.guard';
+import { MembersComponent } from './members.component';
+import { SuperadminGoLiveComponent } from './superadmin-go-live.component';
 import { fleetAdminGuard } from './fleet.guard';
 import { gamesServicesGuard } from './games-services.guard';
 import { workloadConsoleGuard } from './workload-console.guard';
@@ -216,6 +218,8 @@ export const ADMIN_ROUTES: Routes = [
   // host shell gates /admin/**, and the BFF refuses anyone but ADMIN and SUPERADMIN.
   { path: 'extension-pools', component: ExtensionPoolsComponent },
   { path: 'superadmin/domains', component: SuperadminDomainsComponent, canActivate: [superadminGuard] },
+  { path: 'superadmin/go-live', component: SuperadminGoLiveComponent, canActivate: [superadminGuard] },
+  { path: 'members', component: MembersComponent },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'member-defaults', component: MemberDefaultsComponent },
   { path: 'federation', component: FederationComponent },
