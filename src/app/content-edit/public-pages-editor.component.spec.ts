@@ -62,4 +62,69 @@ describe('PublicPagesEditorComponent', () => {
     fixture.componentInstance.remove(0);
     expect(fixture.componentInstance.pages().map((p) => p.slug)).toEqual(['about']);
   });
+
+  it('opens in the visual editor with the page body rendered, not as source', async () => {
+    expect(q('pp-visual')!.innerHTML).toContain('<p>hi</p>');
+    expect(q('pp-html')).toBeNull();
+  });
+
+  it('typing in the visual editor updates the body, cleaned to the allowed tags', async () => {
+    const v = q('pp-visual')!;
+    v.innerHTML = '<p>new <b>bold</b><script>x()</script></p>';
+    v.dispatchEvent(new Event('input'));
+    await flush();
+    expect(fixture.componentInstance.current()!.html).toBe('<p>new <strong>bold</strong></p>');
+  });
+
+  it('the toolbar link refuses an unsafe address in words, without a dialog', async () => {
+    fixture.componentInstance.linkUrl.set('javascript:alert(1)');
+    q('pp-tool-link')!.click(); await flush();
+    expect(q('pp-outcome')!.getAttribute('role')).toBe('alert');
+    expect(q('pp-outcome')!.textContent).toContain('https://');
+  });
+
+  it('Markdown mode starts from the page, edits it, and the visual view shows the result', async () => {
+    q('pp-mode-markdown')!.click(); await flush();
+    expect((q('pp-md') as HTMLTextAreaElement).value).toBe('hi');
+    const ta = q('pp-md') as HTMLTextAreaElement;
+    ta.value = '# Hello\n\n- a\n- b\n\n<script>x</script>';
+    ta.dispatchEvent(new Event('input')); await flush();
+    expect(fixture.componentInstance.current()!.html).toContain('<h1>Hello</h1>');
+    expect(fixture.componentInstance.current()!.html).not.toContain('<script');
+    q('pp-mode-visual')!.click(); await flush(); await flush();
+    expect(q('pp-visual')!.innerHTML).toContain('<li>a</li>');
+  });
+
+  it('HTML mode shows the source and leaving it removes markup that is not allowed', async () => {
+    q('pp-mode-html')!.click(); await flush();
+    const ta = q('pp-html') as HTMLTextAreaElement;
+    ta.value = '<p onclick="x()">ok</p><iframe src="//e"></iframe>';
+    ta.dispatchEvent(new Event('input')); await flush();
+    q('pp-mode-visual')!.click(); await flush();
+    expect(fixture.componentInstance.current()!.html).toBe('<p>ok</p>');
+  });
+
+  it('sets who can open a page, sends it, and cleans the body on save', async () => {
+    const sel = q('pp-audience') as HTMLSelectElement;
+    sel.value = 'admin'; sel.dispatchEvent(new Event('change')); await flush();
+    fixture.componentInstance.edit('html', '<p>x</p><script>bad()</script>');
+    bff.proposeDomainPages.and.resolveTo({ applied: false, mode: 'pull-request', reference: 'r' });
+    q('pp-save')!.click(); await flush();
+    const sent = bff.proposeDomainPages.calls.mostRecent().args[1];
+    expect(sent[0].audience).toBe('admin');
+    expect(sent[0].html).toBe('<p>x</p>');
+  });
+
+  it('the Bold and Bullets buttons format the selected text', async () => {
+    const v = q('pp-visual')!;
+    v.focus();
+    const range = document.createRange();
+    range.selectNodeContents(v.querySelector('p')!);
+    const sel = window.getSelection()!;
+    sel.removeAllRanges(); sel.addRange(range);
+    q('pp-tool-bold')!.click(); await flush();
+    expect(fixture.componentInstance.current()!.html).toContain('<strong>hi</strong>');
+    q('pp-tool-ul')!.click(); await flush();
+    expect(fixture.componentInstance.current()!.html).toContain('<li>');
+  });
 });

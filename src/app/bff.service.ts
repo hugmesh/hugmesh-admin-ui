@@ -3511,10 +3511,11 @@ export interface GoLiveProvider {
 }
 export interface GoLiveProviders { providers: GoLiveProvider[]; exposureModels: string[] }
 
-export interface PublicPage { slug: string; title: string; html: string; }
+export type PageAudience = 'public' | 'guests' | 'members' | 'mod' | 'admin' | 'superadmin';
+export interface PublicPage { slug: string; title: string; html: string; audience?: PageAudience; }
 export interface DomainPagesView {
   domain: string; pages: PublicPage[]; mode: string;
-  limits: { maxPages: number; titleMax: number; htmlMax: number };
+  limits: { maxPages: number; titleMax: number; htmlMax: number; audiences?: PageAudience[] };
 }
 export interface ContentChange { applied: boolean; mode: string; reference: string; }
 export interface AppAttributeRow {

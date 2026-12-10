@@ -7,3 +7,8 @@ textarea { font-family: monospace; }
 .preview { width: 100%; max-width: 48rem; height: 16rem; border: 1px solid rgba(255,255,255,.25); background: #fff; }
 .hint { opacity: .8; }
 .form-error { color: #ff8a8a; }
+.modes { display: flex; gap: .25rem; margin-top: .5rem; }
+.modes [aria-selected='true'] { font-weight: 700; text-decoration: underline; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.visual { min-height: 12rem; padding: .5rem; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; background: rgba(255,255,255,.04); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
