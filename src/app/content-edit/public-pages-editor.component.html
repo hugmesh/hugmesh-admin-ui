@@ -1,0 +1,59 @@
+<section data-testid="public-pages-view" aria-labelledby="pp-heading">
+  <h2 id="pp-heading">Public pages</h2>
+  <p>
+    Pages that appear in a domain's menu after Home. Saving proposes the change as a
+    <strong>pull request</strong>; nothing goes live until it is merged.
+  </p>
+
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else {
+    <label for="pp-domain">Domain</label>
+    <select id="pp-domain" data-testid="pp-domain" [value]="domain()" (change)="choose($any($event.target).value)">
+      @for (d of domains(); track d) { <option [value]="d">{{ d }}</option> }
+    </select>
+
+    @if (view(); as v) {
+      <p class="hint" data-testid="pp-mode">Edits are applied by: {{ v.mode }}</p>
+      <div class="layout">
+        <ul class="list" aria-label="Pages">
+          @for (p of pages(); track $index) {
+            <li>
+              <button type="button" [attr.aria-current]="$index === selected() ? 'true' : null"
+                      [attr.data-testid]="'pp-select-' + $index" (click)="selected.set($index)">{{ p.title || p.slug }}</button>
+              <button type="button" aria-label="Move up" (click)="move($index, -1)">↑</button>
+              <button type="button" aria-label="Move down" (click)="move($index, 1)">↓</button>
+              <button type="button" [attr.aria-label]="'Remove ' + p.title" [attr.data-testid]="'pp-remove-' + $index" (click)="remove($index)">✕</button>
+            </li>
+          }
+        </ul>
+        <button type="button" data-testid="pp-add" [disabled]="pages().length >= v.limits.maxPages" (click)="add()">Add page</button>
+      </div>
+
+      @if (current(); as p) {
+        <form (submit)="$event.preventDefault()" aria-label="Edit page">
+          <label for="pp-slug">Address</label>
+          <input id="pp-slug" data-testid="pp-slug" [value]="p.slug" (input)="edit('slug', $any($event.target).value)" />
+          <label for="pp-title">Title</label>
+          <input id="pp-title" data-testid="pp-title" [value]="p.title" (input)="edit('title', $any($event.target).value)" />
+          <label for="pp-html">Body (HTML)</label>
+          <textarea id="pp-html" data-testid="pp-html" rows="10" [value]="p.html" (input)="edit('html', $any($event.target).value)"></textarea>
+        </form>
+        <h3>Preview</h3>
+        <iframe title="Page preview" sandbox="" [src]="preview()" class="preview" data-testid="pp-preview"></iframe>
+      }
+
+      @if (problems().length) {
+        <ul class="form-error" role="alert" data-testid="pp-problems">
+          @for (m of problems(); track m) { <li>{{ m }}</li> }
+        </ul>
+      }
+      <button type="button" data-testid="pp-save" [disabled]="saving() || problems().length > 0" (click)="save()">
+        {{ saving() ? 'Proposing…' : 'Propose changes' }}
+      </button>
+    }
+    @if (outcome(); as o) {
+      <p [attr.role]="o.kind" [class.form-error]="o.kind === 'alert'" data-testid="pp-outcome">{{ o.text }}</p>
+    }
+  }
+</section>

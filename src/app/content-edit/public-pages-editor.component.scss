@@ -1,0 +1,9 @@
+.layout { display: flex; gap: 1rem; align-items: flex-start; margin: .75rem 0; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; gap: .25rem; padding: .15rem 0; }
+.list [aria-current='true'] { font-weight: 700; }
+form { display: grid; gap: .4rem; max-width: 48rem; }
+textarea { font-family: monospace; }
+.preview { width: 100%; max-width: 48rem; height: 16rem; border: 1px solid rgba(255,255,255,.25); background: #fff; }
+.hint { opacity: .8; }
+.form-error { color: #ff8a8a; }
