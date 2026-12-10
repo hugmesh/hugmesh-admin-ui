@@ -6,7 +6,7 @@ import { MfaStepUpDialogComponent } from './mfa/mfa-step-up-dialog.component';
 import { isStepUpRequiredError } from './mfa/step-up-error';
 
 /**
- * Add a member with a first password, and give or take a role. Admins, superadmins and moderators use the same
+ * Add a member with a first password, reset an existing member's password, and give or take a role. Admins, superadmins and moderators use the same
  * endpoints; admin-bff decides which roles each may hand out. The new member must change the password at first
  * sign-in. A refusal that asks for a fresh MFA opens the platform's challenge in place and repeats the request.
  */
@@ -25,12 +25,16 @@ export class MembersComponent implements OnInit {
   readonly roleError = signal('');
   readonly roleDone = signal('');
   readonly created = signal<{ username: string; password: string | null; roles: string[] } | null>(null);
+  readonly resetError = signal('');
+  readonly reset = signal<{ username: string; password: string | null } | null>(null);
   readonly challenge = signal<null | { action: string; retry: () => Promise<void> }>(null);
 
   username = '';
   email = '';
   password = '';
   chosen: Record<string, boolean> = {};
+  resetUser = '';
+  resetPassword = '';
   roleUser = '';
   role = '';
 
@@ -47,6 +51,16 @@ export class MembersComponent implements OnInit {
         username: this.username.trim(), email: this.email.trim() || null, password: this.password || null, roles,
       }));
       this.password = '';
+    });
+  }
+
+  /** Give an existing member a new first password (they must change it at the next sign-in). */
+  resetMember(): Promise<void> {
+    return this.run('reset a password', this.resetError, async () => {
+      this.reset.set(null);
+      const done = await this.bff.memberResetPassword(this.resetUser.trim().toLowerCase(), this.resetPassword || null);
+      this.reset.set({ username: done.username, password: done.password });
+      this.resetPassword = '';
     });
   }
 
