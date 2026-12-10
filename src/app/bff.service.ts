@@ -1354,6 +1354,39 @@ export class BffService {
     throw await this.bffError(r);
   }
 
+  // ── Public pages + app settings editors (/bff/admin, SUPERADMIN; generator #1318/#1319) ──
+  // A PUT never changes anything live: the BFF opens a pull request (or writes the by-Host
+  // folder in the Docker lane) and the answer says which.
+  async domainPages(domain: string): Promise<DomainPagesView> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/pages`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as DomainPagesView;
+  }
+
+  async proposeDomainPages(domain: string, pages: PublicPage[]): Promise<ContentChange> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/pages`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ pages }),
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentChange;
+  }
+
+  async appAttributes(app: string, domain: string): Promise<AppAttributesView> {
+    const r = await fetch(`${CFG.bff}/bff/admin/apps/${encodeURIComponent(app)}/attributes?domain=${encodeURIComponent(domain)}`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as AppAttributesView;
+  }
+
+  async proposeAppAttributes(app: string, domain: string, values: Record<string, unknown>): Promise<ContentChange> {
+    const r = await fetch(`${CFG.bff}/bff/admin/apps/${encodeURIComponent(app)}/attributes?domain=${encodeURIComponent(domain)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ values }),
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentChange;
+  }
+
   // ── Default service roles for new members (/bff/admin/member-defaults) ───────
   async memberDefaults(): Promise<MemberDefaults> {
     const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
@@ -3477,3 +3510,20 @@ export interface GoLiveProvider {
   requiredInputs: string[]; artifacts: string[]; apiDriver: boolean; notes: string;
 }
 export interface GoLiveProviders { providers: GoLiveProvider[]; exposureModels: string[] }
+
+export type PageAudience = 'public' | 'guests' | 'members' | 'mod' | 'admin' | 'superadmin';
+export interface PublicPage { slug: string; title: string; html: string; audience?: PageAudience; }
+export interface DomainPagesView {
+  domain: string; pages: PublicPage[]; mode: string;
+  limits: { maxPages: number; titleMax: number; htmlMax: number; audiences?: PageAudience[] };
+}
+export interface ContentChange { applied: boolean; mode: string; reference: string; }
+export interface AppAttributeRow {
+  key: string; label?: string; type: string; default?: unknown; choices?: string[];
+  min?: number; max?: number; help?: string;
+}
+export interface AppAttributesView {
+  app: string; domain: string; mode: string;
+  schema: { note?: string; attributes: AppAttributeRow[] };
+  values: Record<string, unknown>; changed: Record<string, unknown>;
+}
