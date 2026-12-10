@@ -3,7 +3,7 @@ import { BffService } from './bff.service';
 import { MembersComponent } from './members.component';
 
 describe('MembersComponent', () => {
-  const bff = jasmine.createSpyObj<BffService>('BffService', ['memberGrantableRoles', 'memberCreate', 'memberRole']);
+  const bff = jasmine.createSpyObj<BffService>('BffService', ['memberGrantableRoles', 'memberCreate', 'memberRole', 'memberResetPassword']);
 
   beforeEach(async () => {
     bff.memberGrantableRoles.and.resolveTo(['USER', 'MOD', 'MATRIX']);
@@ -29,6 +29,39 @@ describe('MembersComponent', () => {
     await c.create();
     expect(bff.memberCreate).toHaveBeenCalledWith({ username: 'new-one', email: null, password: null, roles: ['MATRIX'] });
     expect(c.created()?.password).toBe('GeneratedPw123456');
+  });
+
+  it('resets a member with a generated password, shows it once, and clears a typed one', async () => {
+    bff.memberResetPassword.and.resolveTo({ username: 'lavender', password: 'GeneratedPw123456', mustChangePassword: true });
+    const f = TestBed.createComponent(MembersComponent);
+    const c = f.componentInstance;
+    await c.ngOnInit();
+    c.resetUser = ' Lavender ';
+    await c.resetMember();
+    expect(bff.memberResetPassword).toHaveBeenCalledWith('lavender', null);
+    expect(c.reset()).toEqual({ username: 'lavender', password: 'GeneratedPw123456' });
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="mt-reset-generated"]')?.textContent)
+      .toBe('GeneratedPw123456');
+
+    bff.memberResetPassword.and.resolveTo({ username: 'lavender', password: null, mustChangePassword: true });
+    c.resetPassword = 'a-typed-first-pass';
+    await c.resetMember();
+    expect(bff.memberResetPassword).toHaveBeenCalledWith('lavender', 'a-typed-first-pass');
+    expect(c.resetPassword).toBe('');
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="mt-reset-generated"]')).toBeNull();
+  });
+
+  it('shows why a reset was refused', async () => {
+    bff.memberResetPassword.and.rejectWith(new Error('you may not reset the password of a member who holds ADMIN'));
+    const f = TestBed.createComponent(MembersComponent);
+    const c = f.componentInstance;
+    await c.ngOnInit();
+    c.resetUser = 'boss';
+    await c.resetMember();
+    expect(c.resetError()).toContain('holds ADMIN');
+    expect(c.reset()).toBeNull();
   });
 
   it('shows the refusal text when the server says no', async () => {
