@@ -83,16 +83,6 @@
       streams live below; this cannot be undone, so confirm the scope preview first.
     </p>
 
-    <!-- Inline MFA step-up dialog: shown when the restore 403s with the "requires step-up"
-         contract. On success the SAME restore is retried (the BFF reads the fresh MFA stamp
-         off this session; no token is sent). -->
-    <hug-mfa-step-up-dialog
-      *ngIf="stepUpChallenge() as challenge"
-      [action]="challenge.action"
-      (satisfied)="onStepUpSatisfied()"
-      (dismissed)="onStepUpDismissed()"
-    ></hug-mfa-step-up-dialog>
-
     <p
       *ngIf="error()"
       class="field-error"

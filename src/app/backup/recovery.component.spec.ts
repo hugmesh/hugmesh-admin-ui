@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RecoveryComponent } from './recovery.component';
 import { BackupStore } from './backup-store.service';
 import { BackupRecord, BffService } from '../bff.service';
-import { BffHttpError } from '../mfa/step-up-error';
 
 describe('RecoveryComponent', () => {
   let fixture: ComponentFixture<RecoveryComponent>;
@@ -104,80 +103,6 @@ describe('RecoveryComponent', () => {
     fixture.detectChanges();
     expect(component.error()).toBe('incorrect decryption password');
     expect(component.password).toBe('wrong-but-long'); // not cleared on failure
-  });
-
-  describe('step-up', () => {
-    const stepUp403 = () => new BffHttpError(
-      'a second factor is needed before this can run', 403, 'X-Backup-StepUp');
-
-    it('a step-up 403 opens the inline MFA dialog instead of an error, then satisfied retries the same restore', async () => {
-      // The structured signal ALONE carries the requirement: the message has no
-      // step-up wording, so this fails if detection falls back to message sniffing.
-      bff.startRestore.and.rejectWith(stepUp403());
-      await init();
-      component.select(encrypted);
-      component.password = 'correct-horse';
-      await component.start();
-      fixture.detectChanges();
-
-      expect(component.stepUpChallenge()).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('[data-testid="mfa-stepup-dialog"]')).not.toBeNull();
-      expect(component.error()).toBe('');
-      expect(component.password).toBe('correct-horse'); // kept for the retry
-
-      bff.startRestore.and.resolveTo({ id: 'restore-1', status: 'QUEUED' });
-      await component.onStepUpSatisfied();
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(component.stepUpChallenge()).toBeNull();
-      expect(bff.startRestore).toHaveBeenCalledTimes(2);
-      expect(bff.startRestore.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
-        backupId: encrypted.id, password: 'correct-horse',
-      }));
-      expect(fixture.nativeElement.querySelector('[data-testid="recovery-done"]')).not.toBeNull();
-    });
-
-    it('an old BFF\'s message-only "requires step-up" 403 opens the dialog too', async () => {
-      bff.startRestore.and.rejectWith(new Error(
-        'restore requires step-up: present a valid step-up token in the X-Backup-StepUp header'));
-      await init();
-      component.select(plain);
-      await component.start();
-      expect(component.stepUpChallenge()).not.toBeNull();
-      expect(component.error()).toBe('');
-    });
-
-    it('dismissing the dialog drops the pending retry', async () => {
-      bff.startRestore.and.rejectWith(stepUp403());
-      await init();
-      component.select(plain);
-      await component.start();
-      component.onStepUpDismissed();
-      fixture.detectChanges();
-      expect(component.stepUpChallenge()).toBeNull();
-      expect(fixture.nativeElement.querySelector('[data-testid="mfa-stepup-dialog"]')).toBeNull();
-      expect(bff.startRestore).toHaveBeenCalledTimes(1);
-    });
-
-    it('selecting another backup closes an open step-up dialog', async () => {
-      bff.startRestore.and.rejectWith(stepUp403());
-      await init();
-      component.select(plain);
-      await component.start();
-      component.select(encrypted);
-      expect(component.stepUpChallenge()).toBeNull();
-    });
-
-    it('a wrong-password 403 (no step-up signal) stays an inline error and never opens the dialog', async () => {
-      bff.startRestore.and.rejectWith(new BffHttpError('incorrect decryption password', 403, null));
-      await init();
-      component.select(encrypted);
-      component.password = 'wrong-but-long';
-      await component.start();
-      expect(component.stepUpChallenge()).toBeNull();
-      expect(component.error()).toBe('incorrect decryption password');
-    });
   });
 
   describe('help text (sighted + low/no-sight)', () => {
