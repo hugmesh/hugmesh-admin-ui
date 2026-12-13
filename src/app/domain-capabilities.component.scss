@@ -72,3 +72,28 @@
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+
+// The three-state platform-wide control (tor-onion): one option per line, the sentence beside
+// its radio, wrapping on a narrow screen rather than widening the view.
+.dc-global-states {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.5rem;
+
+  legend {
+    font-weight: 500;
+    padding: 0 0.25rem;
+  }
+
+  .dc-check {
+    align-items: flex-start;
+  }
+
+  input {
+    margin-top: 0.2rem;
+  }
+}

@@ -21,7 +21,21 @@ export const CAPABILITY_CHOICES: ReadonlyArray<{ key: string; label: string; gat
     label: 'External-client grants',
     gates: "this domain's admin may grant a user external Matrix/Mastodon client access",
   },
+  {
+    key: BffService.TOR_ONION,
+    label: 'Per-domain Tor onion',
+    gates: 'a domain gets its own Tor onion address on every node',
+  },
 ];
+
+/** The capability keys whose ABSENT `' global'` row means UNMANAGED rather than OFF. For
+ *  `tor-onion` no global row means each node keeps the domain list its image baked; the
+ *  row, once written, is the switch (admin-bff `DomainCapability.TOR_ONION`). */
+export const UNMANAGED_WHEN_ABSENT: ReadonlySet<string> = new Set([BffService.TOR_ONION]);
+
+/** The platform-wide state of one capability: `unmanaged` only for a key in
+ *  {@link UNMANAGED_WHEN_ABSENT} with no `' global'` row; otherwise the row's `granted`. */
+export type GlobalState = 'unmanaged' | 'on' | 'off';
 
 /**
  * Admin "Domain capabilities" console (own repo: hugmesh-admin-ui) — the per-domain
@@ -139,6 +153,35 @@ export class DomainCapabilitiesComponent implements OnInit {
    * actually true, not a placeholder.
    */
   readonly globalGranted = computed(() => this.globalRow()?.granted ?? false);
+
+  /** True when the selected capability reads an absent `' global'` row as UNMANAGED, so the
+   *  global control is drawn with three states instead of one on/off switch. */
+  readonly unmanagedWhenAbsent = computed(() => UNMANAGED_WHEN_ABSENT.has(this.capability()));
+
+  /**
+   * The platform-wide state for the selected capability. For `tor-onion` an absent row is
+   * `unmanaged`, never `off`: drawing it as off would make the next click write
+   * `granted=true` and the one after write the kill switch, which empties every node's list.
+   */
+  readonly globalState = computed<GlobalState>(() => {
+    const g = this.globalRow();
+    if (!g) return this.unmanagedWhenAbsent() ? 'unmanaged' : 'off';
+    return g.granted ? 'on' : 'off';
+  });
+
+  /**
+   * SUPERADMIN: set the platform-wide row of a three-state capability to On or Off. There is
+   * no way back to Unmanaged: the BFF has no delete for a gate row
+   * (hugmesh-admin-bff-api#116), so the console never offers one. Writing the state it already
+   * has is a no-op.
+   *
+   * @param granted - True for On, false for Off (the kill switch).
+   */
+  async setGlobalGranted(granted: boolean): Promise<void> {
+    if (this.globalState() === (granted ? 'on' : 'off')) return;
+    await this.mutate(() =>
+      this.bff.setDomainCapabilityGranted(GLOBAL_DOMAIN, this.capability(), granted));
+  }
 
   /**
    * SUPERADMIN: flip the platform-wide kill for the selected capability. Deliberately does
