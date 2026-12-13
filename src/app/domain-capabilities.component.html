@@ -34,7 +34,8 @@
         already exist could never be turned on for that key. An absent row reads OFF, which
         matches the server's fail-closed treatment of a missing global row.
       -->
-      <section aria-labelledby="dc-global-heading" class="dc-panel" data-testid="dc-global-panel">
+      <section aria-labelledby="dc-global-heading" class="dc-panel" data-testid="dc-global-panel"
+               *ngIf="!unmanagedWhenAbsent(); else dcGlobalThreeState">
         <h3 id="dc-global-heading">Platform-wide kill switch</h3>
         <p class="dc-hint">
           When OFF, "{{ capability() }}" is disabled for <strong>every</strong> domain
@@ -47,6 +48,46 @@
           Enabled platform-wide
         </label>
       </section>
+
+      <!--
+        tor-onion: an ABSENT ' global' row means UNMANAGED (each node keeps the domain list its
+        image baked), not OFF. One checkbox would draw that as off and its next two clicks would
+        write On and then the kill switch, emptying every node's list. So three states, and no
+        way back to Unmanaged once a row exists: the BFF has no delete for a gate row.
+      -->
+      <ng-template #dcGlobalThreeState>
+        <section aria-labelledby="dc-global-heading" class="dc-panel" data-testid="dc-global-panel">
+          <h3 id="dc-global-heading">Platform-wide setting</h3>
+          <fieldset class="dc-global-states" data-testid="dc-global-states">
+            <legend>"{{ capability() }}" on every node</legend>
+            <label class="dc-check">
+              <input type="radio" name="dc-global-state" value="unmanaged" data-testid="dc-global-unmanaged"
+                     [checked]="globalState() === 'unmanaged'" [disabled]="globalState() !== 'unmanaged'" />
+              Unmanaged (image list): each node keeps the domain list its image was built with.
+            </label>
+            <label class="dc-check">
+              <input type="radio" name="dc-global-state" value="on" data-testid="dc-global-on"
+                     [checked]="globalState() === 'on'" (change)="setGlobalGranted(true)" />
+              On: every node's list is exactly the domains granted and enabled below.
+            </label>
+            <label class="dc-check">
+              <input type="radio" name="dc-global-state" value="off" data-testid="dc-global-off"
+                     [checked]="globalState() === 'off'" (change)="setGlobalGranted(false)" />
+              Off (kill switch): withdraws every per-domain onion on every node, including
+              domains baked into the image.
+            </label>
+          </fieldset>
+          <p class="dc-hint" data-testid="dc-global-no-way-back">
+            <ng-container *ngIf="globalState() === 'unmanaged'; else dcManaged">
+              Choosing On or Off takes over every node's list, and this console cannot hand it back
+              to the image afterwards.
+            </ng-container>
+            <ng-template #dcManaged>
+              The list is managed from here. There is no way back to Unmanaged yet.
+            </ng-template>
+          </p>
+        </section>
+      </ng-template>
 
       <section aria-labelledby="dc-domains-heading" class="dc-panel">
         <h3 id="dc-domains-heading">Per-domain grants</h3>

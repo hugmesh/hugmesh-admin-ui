@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DomainCapabilitiesComponent, GLOBAL_DOMAIN } from './domain-capabilities.component';
+import { CAPABILITY_CHOICES, DomainCapabilitiesComponent, GLOBAL_DOMAIN } from './domain-capabilities.component';
 import { BffService, DomainCapability } from './bff.service';
 import { SessionService } from './session.service';
 
@@ -136,6 +136,103 @@ describe('DomainCapabilitiesComponent', () => {
   });
 
   // ════════════════════════ ADMIN (own-domain) view ══════════════════════════════
+
+  // ════════════════════════ tor-onion: three platform-wide states ═══════════════════
+
+  describe('tor-onion (an absent global row is UNMANAGED, not off)', () => {
+    const TOR = BffService.TOR_ONION;
+    const torRow = (domain: string, granted: boolean, enabled = false): DomainCapability =>
+      ({ id: `tor-${domain}`, domain, capability: TOR, granted, enabled, generation: 1 });
+
+    async function showTor(rows: DomainCapability[]): Promise<HTMLElement> {
+      configure(true, rows);
+      await init();
+      component.selectCapability(TOR);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    const radio = (el: HTMLElement, state: string) =>
+      el.querySelector(`[data-testid="dc-global-${state}"]`) as HTMLInputElement;
+
+    it('is offered in the capability picker', () => {
+      expect(CAPABILITY_CHOICES.map(c => c.key)).toContain(TOR);
+      expect(CAPABILITY_CHOICES.find(c => c.key === TOR)?.label).toBe('Per-domain Tor onion');
+    });
+
+    it('draws an absent global row as Unmanaged, with no plain on/off checkbox', async () => {
+      // a user-mesh-devices global row exists, but it must not leak into tor-onion's state
+      const el = await showTor([row(GLOBAL_DOMAIN, true, false)]);
+      expect(component.globalState()).toBe('unmanaged');
+      expect(el.querySelector('[data-testid="dc-global-kill"]')).toBeNull();
+      expect(radio(el, 'unmanaged').checked).toBeTrue();
+      expect(radio(el, 'on').checked).toBeFalse();
+      expect(radio(el, 'off').checked).toBeFalse();
+      expect(el.querySelector('[data-testid="dc-global-no-way-back"]')?.textContent)
+        .toContain('cannot hand it back');
+    });
+
+    it('draws granted=true as On and granted=false as Off (the kill switch)', async () => {
+      let el = await showTor([torRow(GLOBAL_DOMAIN, true)]);
+      expect(component.globalState()).toBe('on');
+      expect(radio(el, 'on').checked).toBeTrue();
+      TestBed.resetTestingModule();
+
+      el = await showTor([torRow(GLOBAL_DOMAIN, false)]);
+      expect(component.globalState()).toBe('off');
+      expect(radio(el, 'off').checked).toBeTrue();
+      expect(el.querySelector('[data-testid="dc-global-states"]')?.textContent)
+        .toContain('including domains baked into the image');
+    });
+
+    it('offers no way back to Unmanaged once a global row exists', async () => {
+      const el = await showTor([torRow(GLOBAL_DOMAIN, false)]);
+      expect(radio(el, 'unmanaged').disabled).toBeTrue();
+      expect(radio(el, 'unmanaged').checked).toBeFalse();
+      expect(el.querySelector('[data-testid="dc-global-no-way-back"]')?.textContent)
+        .toContain('no way back to Unmanaged');
+    });
+
+    it('choosing On from Unmanaged writes granted=true on the global row and reloads', async () => {
+      const el = await showTor([]);
+      bff.setDomainCapabilityGranted.and.resolveTo(torRow(GLOBAL_DOMAIN, true));
+      bff.domainCapabilities.and.resolveTo([torRow(GLOBAL_DOMAIN, true)]);
+
+      radio(el, 'on').click();
+      await fixture.whenStable();
+
+      expect(bff.setDomainCapabilityGranted).toHaveBeenCalledOnceWith(GLOBAL_DOMAIN, TOR, true);
+      expect(bff.domainCapabilities).toHaveBeenCalledTimes(2);
+      expect(component.globalState()).toBe('on');
+    });
+
+    it('choosing Off writes the kill switch (granted=false)', async () => {
+      const el = await showTor([torRow(GLOBAL_DOMAIN, true)]);
+      bff.setDomainCapabilityGranted.and.resolveTo(torRow(GLOBAL_DOMAIN, false));
+      bff.domainCapabilities.and.resolveTo([torRow(GLOBAL_DOMAIN, false)]);
+
+      radio(el, 'off').click();
+      await fixture.whenStable();
+
+      expect(bff.setDomainCapabilityGranted).toHaveBeenCalledOnceWith(GLOBAL_DOMAIN, TOR, false);
+      expect(component.globalState()).toBe('off');
+    });
+
+    it('re-choosing the current state writes nothing', async () => {
+      await showTor([torRow(GLOBAL_DOMAIN, true)]);
+      await component.setGlobalGranted(true);
+      expect(bff.setDomainCapabilityGranted).not.toHaveBeenCalled();
+    });
+
+    it('leaves the other capabilities on their one checkbox, an absent row reading off', async () => {
+      configure(true, []);
+      await init();
+      expect(component.globalState()).toBe('off');
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="dc-global-kill"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="dc-global-states"]')).toBeNull();
+    });
+  });
 
   describe('as ADMIN (non-superadmin)', () => {
     it('renders the own-domain card, not the superadmin table', async () => {

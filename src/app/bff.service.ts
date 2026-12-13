@@ -1561,6 +1561,15 @@ export class BffService {
    */
   static readonly EXTERNAL_CLIENT_GRANT = 'external-client-grant';
 
+  /**
+   * Gates whether a domain gets its own Tor onion on every node (admin-bff's
+   * `DomainCapability.TOR_ONION`, hugmesh-admin-bff-api#108). Its `' global'` row reads
+   * differently from every other key: an ABSENT row means UNMANAGED (each node keeps the
+   * `/etc/hugmesh/tor/domains` list its image baked), `granted=true` makes the active rows
+   * the list, and `granted=false` empties it on every node, baked slugs included.
+   */
+  static readonly TOR_ONION = 'tor-onion';
+
   /** Gate rows visible to the caller: every domain for a SUPERADMIN (incl. the `' global'`
    *  platform-wide-kill sentinel row); ONLY the caller's own domain for a scoped ADMIN. */
   async domainCapabilities(): Promise<DomainCapability[]> {
