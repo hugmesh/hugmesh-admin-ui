@@ -1043,9 +1043,6 @@ export class BffService {
   federationRemoveRule(service: string, kind: string, domain: string, stepUpToken?: string) {
     return this.federationPost(`${encodeURIComponent(service)}/rules/remove`, { kind, domain }, stepUpToken);
   }
-  federationSetEnforcement(service: string, enabled: boolean, stepUpToken?: string) {
-    return this.federationPost(`${encodeURIComponent(service)}/enforcement`, { enabled }, stepUpToken);
-  }
   federationRelay(service: string, url: string, add: boolean, stepUpToken?: string) {
     return this.federationPost(`${encodeURIComponent(service)}/relays${add ? '' : '/remove'}`, { url }, stepUpToken);
   }

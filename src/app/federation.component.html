@@ -21,13 +21,6 @@
       <p role="status" class="fed-note" data-testid="fed-note">{{ d.note }}</p>
     }
 
-    @if (d.liveReadable && !d.enforcing && d.supportsRelays) {
-      <p role="status" class="fed-note" data-testid="fed-engine-off">
-        The policy engine is off, so the rules below do nothing yet.
-        <button type="button" (click)="setEnforcement(true)" [disabled]="busy()" data-testid="fed-engine-on">Turn on</button>
-      </p>
-    }
-
     <h3 id="fed-rules-heading">Rules</h3>
     @if (d.rules.length === 0) {
       <p data-testid="fed-no-rules">No rules yet. Federation with every server is unrestricted.</p>

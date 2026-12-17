@@ -145,7 +145,6 @@ describe('BffService step-up signal transport', () => {
     'X-BackingServices-StepUp',
     'X-Backup-StepUp',
     'X-Device-Terminal-StepUp',
-    'X-FederationPolicy-StepUp',
     'X-GoLive-StepUp',
     'X-ImageGen-StepUp',
     'X-PhoneLock-StepUp',
@@ -153,7 +152,7 @@ describe('BffService step-up signal transport', () => {
     'X-SshKeyIssue-StepUp',
   ];
 
-  it('pins the closed vocabulary: exactly 9 names, byte-identical to the BFF pin, no drift', () => {
+  it('pins the closed vocabulary: exactly 8 names, byte-identical to the BFF pin, no drift', () => {
     // Spelled out AGAIN as literals inside the assertion ON PURPOSE (the BFF pin
     // does the same): a drifted edit of RETRY_HEADER_VOCABULARY above — one name
     // removed, a 9th added, or a byte changed — must fail HERE rather than merely
@@ -168,15 +167,14 @@ describe('BffService step-up signal transport', () => {
       'X-BackingServices-StepUp',
       'X-Backup-StepUp',
       'X-Device-Terminal-StepUp',
-      'X-FederationPolicy-StepUp',
       'X-GoLive-StepUp',
       'X-ImageGen-StepUp',
       'X-PhoneLock-StepUp',
       'X-ServiceStore-StepUp',
       'X-SshKeyIssue-StepUp',
     ]);
-    expect(RETRY_HEADER_VOCABULARY.length).withContext(MIRROR).toBe(9);
-    expect(new Set(RETRY_HEADER_VOCABULARY).size).withContext(MIRROR).toBe(9);
+    expect(RETRY_HEADER_VOCABULARY.length).withContext(MIRROR).toBe(8);
+    expect(new Set(RETRY_HEADER_VOCABULARY).size).withContext(MIRROR).toBe(8);
   });
 
   it('handles EVERY vocabulary name through the real transport seam: header -> error -> detection -> retry plumbing', async () => {
