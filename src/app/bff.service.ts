@@ -1333,18 +1333,6 @@ export class BffService {
     throw await this.bffError(r);
   }
 
-  /** Give an existing member a new first password; they must choose their own at the next sign-in. With no
-   *  password, admin-bff generates one and returns it once. */
-  async memberResetPassword(user: string, password: string | null):
-      Promise<{ username: string; password: string | null; mustChangePassword: boolean }> {
-    const r = await fetch(`${CFG.bff}/bff/admin/members/${encodeURIComponent(user)}/password`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include', cache: 'no-store',
-      body: JSON.stringify({ password }),
-    });
-    if (r.ok) return r.json();
-    throw await this.bffError(r);
-  }
-
   async memberRole(role: string, user: string, grant: boolean): Promise<void> {
     const r = await fetch(`${CFG.bff}/bff/admin/members/roles/${encodeURIComponent(role)}/${encodeURIComponent(user)}`, {
       method: grant ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' }, credentials: 'include',

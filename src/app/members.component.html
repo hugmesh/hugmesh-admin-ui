@@ -1,12 +1,11 @@
 <section class="mc-member-tools" aria-labelledby="mt-heading" data-testid="member-tools">
-  <h2 id="mt-heading">Members</h2>
-  <h3 id="mt-add-heading">Add a member</h3>
+  <h2 id="mt-heading">Add a member</h2>
   <p class="intro">
     Creates an account with a first password. The person must choose their own password the first time they sign in.
     Leave the password empty to have one generated and shown to you once.
   </p>
 
-  <form (ngSubmit)="create()" novalidate aria-labelledby="mt-add-heading">
+  <form (ngSubmit)="create()" novalidate aria-labelledby="mt-heading">
     <label for="mt-username">Username (3–31 characters: a–z, 0–9, “-”)</label>
     <input id="mt-username" data-testid="mt-username" name="username" [(ngModel)]="username" autocomplete="off"
            [attr.aria-invalid]="createError() ? 'true' : null" [attr.aria-describedby]="createError() ? 'mt-create-error' : null" />
@@ -36,32 +35,6 @@
       Their first password is <code data-testid="mt-generated">{{ c.password }}</code> — it is shown once; pass it on securely.
     </ng-container>
     They must change it at first sign-in.
-  </p>
-
-  <h3 id="mt-reset-heading">Reset a member's password</h3>
-  <p class="intro">
-    Gives an existing member a new first password, for someone who is locked out or never got theirs. They must choose
-    their own the next time they sign in. Leave the password empty to have one generated and shown to you once.
-  </p>
-  <form (ngSubmit)="resetMember()" novalidate aria-labelledby="mt-reset-heading">
-    <label for="mt-reset-user">Member username</label>
-    <input id="mt-reset-user" data-testid="mt-reset-user" name="resetUser" [(ngModel)]="resetUser" autocomplete="off"
-           [attr.aria-invalid]="resetError() ? 'true' : null" [attr.aria-describedby]="resetError() ? 'mt-reset-error' : null" />
-
-    <label for="mt-reset-password">New first password (12–128 characters, no spaces; empty = generate one)</label>
-    <input id="mt-reset-password" data-testid="mt-reset-password" name="resetPassword" type="password"
-           [(ngModel)]="resetPassword" autocomplete="new-password" />
-
-    <button type="submit" data-testid="mt-reset" [disabled]="busy() || !resetUser.trim()">Reset password</button>
-    <span *ngIf="resetError()" id="mt-reset-error" class="field-error" role="alert" data-testid="mt-reset-error">{{ resetError() }}</span>
-  </form>
-
-  <p *ngIf="reset() as r" role="status" aria-live="polite" data-testid="mt-reset-done">
-    <strong>{{ r.username }}</strong> has a new first password.
-    <ng-container *ngIf="r.password">
-      It is <code data-testid="mt-reset-generated">{{ r.password }}</code> — it is shown once; pass it on securely.
-    </ng-container>
-    They must choose their own when they next sign in.
   </p>
 
   <h3 id="mt-role-heading">Give or take a role</h3>
