@@ -33,7 +33,7 @@ export type BackingServiceMode = 'self-hosted' | 'managed';
  *  tier 3 (docsOnly) rows are managed-swap DOCS ONLY in v1 and are rendered read-only. */
 export interface BackingServiceRow {
   id: string;
-  kind: string; // object-storage | smtp | kafka | analytics | postgres | cassandra | registry | secrets | pki
+  kind: string; // the generator registry's kinds (hugmesh-admin-bff-api#109): object-store | smtp | kafka | clickhouse | postgres | cassandra | registry | secrets | pki
   tier: number; // 1 trivial | 2 easy | 3 docs-only
   docsOnly: boolean;
   displayName: string;
