@@ -28,14 +28,6 @@
       </p>
     }
 
-    @if (!d.configured && d.supportsRelays) {
-      <p role="status" class="fed-note" data-testid="fed-engine-unavailable">
-        The policy engine cannot be switched on from here yet: this deployment has no admin credential for
-        {{ serviceLabel[service()] }}. Rules you add are stored and apply once the credential is in place.
-        <button type="button" disabled data-testid="fed-engine-on-disabled">Turn on</button>
-      </p>
-    }
-
     <h3 id="fed-rules-heading">Rules</h3>
     @if (d.rules.length === 0) {
       <p data-testid="fed-no-rules">No rules yet. Federation with every server is unrestricted.</p>
