@@ -14,8 +14,8 @@
 Feature: Announcement dismissal flag — authored and persisted exactly as set
 
   Scenario: the dismissible flag round-trips for both a dismissible and a non-dismissible announcement
-    Given "superadmin" is logged in in their own context
-    When "superadmin" creates an announcement titled "Dismissible notice" with dismissal allowed via the BFF
+    Given "e2e-superadmin" is logged in in their own context
+    When "e2e-superadmin" creates an announcement titled "Dismissible notice" with dismissal allowed via the BFF
     Then the announcement titled "Dismissible notice" is stored with dismissal allowed
-    When "superadmin" creates an announcement titled "Sticky notice" with dismissal disabled via the BFF
+    When "e2e-superadmin" creates an announcement titled "Sticky notice" with dismissal disabled via the BFF
     Then the announcement titled "Sticky notice" is stored with dismissal disabled

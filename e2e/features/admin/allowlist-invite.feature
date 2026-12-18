@@ -29,15 +29,15 @@ Feature: Admin console invite — the durable allowlist row the registration gat
   So that an admin-invited identity — and only an admin-invited identity — can register
 
   Scenario: an admin invites a Gmail identity via the console (ALLOW)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" navigates to "/admin"
-    Then "admin-domain-a" sees the "admin-view" console
-    When "admin-domain-a" invites the Gmail address named "invited-gmail" to the platform
-    Then the Gmail address named "invited-gmail" appears in "admin-domain-a"'s allowlist
+    Given "e2e-admin" is logged in
+    When "e2e-admin" navigates to "/admin"
+    Then "e2e-admin" sees the "admin-view" console
+    When "e2e-admin" invites the Gmail address named "invited-gmail" to the platform
+    Then the Gmail address named "invited-gmail" appears in "e2e-admin"'s allowlist
 
   Scenario: an admin invites a Discord identity via the console (ALLOW)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" navigates to "/admin"
-    Then "admin-domain-a" sees the "admin-view" console
-    When "admin-domain-a" invites the Discord username named "invited-discord" to the platform
-    Then the Discord username named "invited-discord" appears in "admin-domain-a"'s allowlist
+    Given "e2e-admin" is logged in
+    When "e2e-admin" navigates to "/admin"
+    Then "e2e-admin" sees the "admin-view" console
+    When "e2e-admin" invites the Discord username named "invited-discord" to the platform
+    Then the Discord username named "invited-discord" appears in "e2e-admin"'s allowlist

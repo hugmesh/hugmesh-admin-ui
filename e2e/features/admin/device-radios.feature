@@ -15,24 +15,24 @@ Feature: Device radios — per-transport form shape, client validation, and the 
 
   @offline
   Scenario: the transport picker shows exactly the selected transport's fields, and a blank attach is blocked
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/device-radios"
-    Then "admin-domain-a" sees the "device-radios-view" console
-    And "admin-domain-a" sees only the "serial" radio transport fields
-    When "admin-domain-a" selects the "tcp" radio transport
-    Then "admin-domain-a" sees only the "tcp" radio transport fields
-    When "admin-domain-a" selects the "mqtt" radio transport
-    Then "admin-domain-a" sees only the "mqtt" radio transport fields
-    When "admin-domain-a" submits the radio attach form with no fields filled
-    Then "admin-domain-a" sees the radio attach validation error
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/device-radios"
+    Then "e2e-admin" sees the "device-radios-view" console
+    And "e2e-admin" sees only the "serial" radio transport fields
+    When "e2e-admin" selects the "tcp" radio transport
+    Then "e2e-admin" sees only the "tcp" radio transport fields
+    When "e2e-admin" selects the "mqtt" radio transport
+    Then "e2e-admin" sees only the "mqtt" radio transport fields
+    When "e2e-admin" submits the radio attach form with no fields filled
+    Then "e2e-admin" sees the radio attach validation error
 
   # A mod carries real moderation power but not ROLE_ADMIN — /bff/admin/** rejects the
   # attach outright, before the body is ever persisted. The USB-serial body is bean-valid
   # so the 403 can only be the authz verdict, never a validation 400.
   @cluster
   Scenario: a mod's radio-attach POST is rejected outright — 403 only (DENY)
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/device-radios/e2e-node/radios" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/device-radios/e2e-node/radios" with body:
       """
       {"transport":"serial","serialPath":"/dev/ttyUSB0","radioId":"lora-0","meshChannel":0}
       """

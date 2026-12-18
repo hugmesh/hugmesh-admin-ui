@@ -23,47 +23,47 @@ Feature: Admin console mutations — real writes for the owning role, hard DENY 
   So no sibling, under-privileged or cross-domain operator can mutate what it can merely see
 
   Scenario: a superadmin creates and then updates an announcement through the console (ALLOW)
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/announcements"
-    Then "superadmin" sees the "announcements-view" console
-    When "superadmin" starts a new announcement
-    And "superadmin" titles the announcement "Maintenance window"
-    And "superadmin" writes the announcement body "<p>The cluster reboots at 02:00 UTC.</p>"
-    And "superadmin" targets the announcement at the Home surface
-    And "superadmin" saves the announcement
-    Then "superadmin" sees the announcement saved confirmation
-    And the announcement "Maintenance window" appears in "superadmin"'s announcements table
-    When "superadmin" retitles the announcement to "Maintenance window (rescheduled)"
-    And "superadmin" saves the announcement
-    Then "superadmin" sees the announcement saved confirmation
-    And the announcement "Maintenance window (rescheduled)" appears in "superadmin"'s announcements table
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/announcements"
+    Then "e2e-superadmin" sees the "announcements-view" console
+    When "e2e-superadmin" starts a new announcement
+    And "e2e-superadmin" titles the announcement "Maintenance window"
+    And "e2e-superadmin" writes the announcement body "<p>The cluster reboots at 02:00 UTC.</p>"
+    And "e2e-superadmin" targets the announcement at the Home surface
+    And "e2e-superadmin" saves the announcement
+    Then "e2e-superadmin" sees the announcement saved confirmation
+    And the announcement "Maintenance window" appears in "e2e-superadmin"'s announcements table
+    When "e2e-superadmin" retitles the announcement to "Maintenance window (rescheduled)"
+    And "e2e-superadmin" saves the announcement
+    Then "e2e-superadmin" sees the announcement saved confirmation
+    And the announcement "Maintenance window (rescheduled)" appears in "e2e-superadmin"'s announcements table
 
   Scenario: a games-services admin creates a real instance from an offered server (ALLOW)
-    Given "games-admin" is logged in
-    When "games-admin" navigates to "/admin/games-services"
-    Then "games-admin" sees the "games-services-view" console
-    When "games-admin" selects the first offered game server
-    And "games-admin" names the new instance "world"
-    And "games-admin" submits the create-instance form
-    Then the instance "world" appears in "games-admin"'s instances list within 30 seconds
+    Given "e2e-games-services-admin" is logged in
+    When "e2e-games-services-admin" navigates to "/admin/games-services"
+    Then "e2e-games-services-admin" sees the "games-services-view" console
+    When "e2e-games-services-admin" selects the first offered game server
+    And "e2e-games-services-admin" names the new instance "world"
+    And "e2e-games-services-admin" submits the create-instance form
+    Then the instance "world" appears in "e2e-games-services-admin"'s instances list within 30 seconds
 
-  # admin-domain-b carries no games-services role at all, so the URL-level games
+  # e2e-tenant2-admin carries no games-services role at all, so the URL-level games
   # gate (/bff/games-services/** requires a games role) rejects the POST before
   # the body is even parsed — 403 only, cross-domain or not.
   Scenario: a cross-domain admin's create-instance POST is rejected outright — 403 only
-    Given "admin-domain-b" is logged in
-    When "admin-domain-b" POSTs to "/bff/games-services/instances" with body:
+    Given "e2e-tenant2-admin" is logged in
+    When "e2e-tenant2-admin" POSTs to "/bff/games-services/instances" with body:
       """
       {"slug":"e2e-deny-probe","name":"e2e-deny-probe"}
       """
     Then the response status is 403
 
   Scenario: a cross-domain admin cannot update or delete another brand's announcement (victim-creates-first)
-    Given "admin-domain-a" is logged in in their own context
-    And "admin-domain-b" is logged in in their own context
-    When "admin-domain-a" creates an announcement titled "Brand A internal notice" via the BFF
-    And "admin-domain-b" attempts to update the announcement titled "Brand A internal notice" via the BFF
+    Given "e2e-admin" is logged in in their own context
+    And "e2e-tenant2-admin" is logged in in their own context
+    When "e2e-admin" creates an announcement titled "Brand A internal notice" via the BFF
+    And "e2e-tenant2-admin" attempts to update the announcement titled "Brand A internal notice" via the BFF
     Then the response status is 404
-    When "admin-domain-b" attempts to delete the announcement titled "Brand A internal notice" via the BFF
+    When "e2e-tenant2-admin" attempts to delete the announcement titled "Brand A internal notice" via the BFF
     Then the response status is 404
-    And "admin-domain-a" still reads the announcement titled "Brand A internal notice" via the BFF
+    And "e2e-admin" still reads the announcement titled "Brand A internal notice" via the BFF

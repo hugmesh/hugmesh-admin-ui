@@ -71,7 +71,7 @@ When(
 Then(
   '{string} sees the moderation request status {string}',
   async ({ user }, username: string, status: string) => {
-    // Re-read the REAL server state through mod-user's own triage queue — the
+    // Re-read the REAL server state through e2e-mod's own triage queue — the
     // authoritative confirmation that a decide (or a denied decide attempt) did or
     // did not change anything, not just an assumption from the HTTP status alone.
     const id = scenarioState.moderationRequestId;

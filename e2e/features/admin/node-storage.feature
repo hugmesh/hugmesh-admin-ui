@@ -26,26 +26,26 @@ Feature: Node-storage console — client-side no-HA warning + attach validation,
 
   @offline
   Scenario: a database-shaped service name surfaces the node-pinned no-HA warning (client-side)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/node-storage"
-    Then "admin-domain-a" sees the "storage-pools-view" console
-    When "admin-domain-a" enters a database-shaped service name in the assign form
-    Then "admin-domain-a" sees the node-pinned no-HA storage warning
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/node-storage"
+    Then "e2e-admin" sees the "storage-pools-view" console
+    When "e2e-admin" enters a database-shaped service name in the assign form
+    Then "e2e-admin" sees the node-pinned no-HA storage warning
 
   @offline
   Scenario: the attach-pool form blocks a blank submit client-side with no write (validation)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/node-storage"
-    Then "admin-domain-a" sees the "storage-pools-view" console
-    When "admin-domain-a" submits the attach-pool form with blank fields
-    Then "admin-domain-a" sees the attach-pool validation error
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/node-storage"
+    Then "e2e-admin" sees the "storage-pools-view" console
+    When "e2e-admin" submits the attach-pool form with blank fields
+    Then "e2e-admin" sees the attach-pool validation error
 
   # A mod holds no admin role — the admin-bff URL gate rejects the storage write outright.
   # Bean-valid body so the 403 is the authz verdict, never a validation 400.
   @cluster
   Scenario: a mod's attach-pool POST is rejected outright — 403 only (DENY)
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/device-storage-pools/e2e-deny-probe-device/pools" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/device-storage-pools/e2e-deny-probe-device/pools" with body:
       """
       {"diskSerial":"E2E-DENY-PROBE","poolPath":"/var/hugmesh/storage/e2e","reservedBytes":107374182400,"exclusive":false,"filesystem":"ext4"}
       """

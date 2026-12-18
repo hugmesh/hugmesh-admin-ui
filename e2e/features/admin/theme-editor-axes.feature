@@ -25,18 +25,18 @@ Feature: Domain theme editor — the axes an operator can pick
 
   @offline
   Scenario: a superadmin editing a domain's theme can pick its ramp, style and nav decoration
-    Given "superadmin" has a seeded session
-    And the admin-bff lists one themed domain "domain-a.example" to "superadmin"
-    When "superadmin" navigates to "/themes"
-    And "superadmin" opens the theme editor for "domain-a.example"
+    Given "e2e-superadmin" has a seeded session
+    And the admin-bff lists one themed domain "domain-a.example" to "e2e-superadmin"
+    When "e2e-superadmin" navigates to "/themes"
+    And "e2e-superadmin" opens the theme editor for "domain-a.example"
     Then the theme editor offers the "field-ramp" choice including "dawn"
     And the theme editor offers the "field-style" choice including "glass"
     And the theme editor offers the "field-decor" choice including "sparkle"
 
   @offline @fixme @issue:host-shell-19
   Scenario: the theme editor offers a selectable background effect axis
-    Given "superadmin" has a seeded session
-    And the admin-bff lists one themed domain "domain-a.example" to "superadmin"
-    When "superadmin" navigates to "/themes"
-    And "superadmin" opens the theme editor for "domain-a.example"
+    Given "e2e-superadmin" has a seeded session
+    And the admin-bff lists one themed domain "domain-a.example" to "e2e-superadmin"
+    When "e2e-superadmin" navigates to "/themes"
+    And "e2e-superadmin" opens the theme editor for "domain-a.example"
     Then the theme editor offers a background effect choice with more than one effect

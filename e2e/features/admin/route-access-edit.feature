@@ -22,29 +22,29 @@ Feature: Gateway-access rule editor — client-side validation, real add/remove,
 
   @offline
   Scenario: submitting a blank URL pattern is blocked client-side with no write (validation)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/route-access"
-    Then "admin-domain-a" sees the "route-access-view" console
-    When "admin-domain-a" submits the gateway-access form with a blank URL pattern
-    Then "admin-domain-a" sees the gateway-access validation error
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/route-access"
+    Then "e2e-admin" sees the "route-access-view" console
+    When "e2e-admin" submits the gateway-access form with a blank URL pattern
+    Then "e2e-admin" sees the gateway-access validation error
 
   @cluster
   Scenario: an admin adds then removes a real gateway-access rule through the console (ALLOW)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" navigates to "/route-access"
-    Then "admin-domain-a" sees the "route-access-view" console
-    When "admin-domain-a" adds a gateway-access rule through the console
-    Then the gateway-access rule appears in "admin-domain-a"'s rules table
-    When "admin-domain-a" removes that gateway-access rule
-    Then the gateway-access rule no longer appears in "admin-domain-a"'s rules table
+    Given "e2e-admin" is logged in
+    When "e2e-admin" navigates to "/route-access"
+    Then "e2e-admin" sees the "route-access-view" console
+    When "e2e-admin" adds a gateway-access rule through the console
+    Then the gateway-access rule appears in "e2e-admin"'s rules table
+    When "e2e-admin" removes that gateway-access rule
+    Then the gateway-access rule no longer appears in "e2e-admin"'s rules table
 
   # A mod carries real moderation power but not ROLE_ADMIN — the admin-bff URL gate
   # rejects the write outright, before the body is ever persisted. Bean-valid body so
   # the 403 is the authz verdict, never a validation 400.
   @cluster
   Scenario: a mod's add-rule POST is rejected outright — 403 only (DENY)
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/route-access" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/route-access" with body:
       """
       {"gateway":"hugmesh-be-gateway","url_pattern":"/api/e2e-deny-probe/**","role":"ROLE_ADMIN","allow":true}
       """

@@ -49,11 +49,11 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @offline
   Scenario: a domain admin reaches the console and never sees the superadmin-only SSH-dials tab
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/desktop"
-    Then "admin-domain-a" sees the "desktop-governance-view" console
-    And "admin-domain-a" sees the "dg-tab-terminal" desktop tab
-    And "admin-domain-a" sees no "dg-tab-dials" desktop tab
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/desktop"
+    Then "e2e-admin" sees the "desktop-governance-view" console
+    And "e2e-admin" sees the "dg-tab-terminal" desktop tab
+    And "e2e-admin" sees no "dg-tab-dials" desktop tab
 
   # The probe (bff.service.ts desktopDialCapability) is answered DARK here on purpose:
   # an unmocked probe under `ng serve` hits the dev server's SPA fallback, which
@@ -62,53 +62,53 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
   # while the dial leg ships dark, so this row pins the real fail-closed answer.
   @offline
   Scenario: a superadmin whose dial leg answers dark sees no SSH-dials tab either (fail-closed)
-    Given "superadmin" has a seeded session
-    And the desktop dial-capability probe answers dark for "superadmin"
-    When "superadmin" navigates to "/desktop"
-    Then "superadmin" sees the "desktop-governance-view" console
-    And "superadmin" sees the "dg-tab-sudo" desktop tab
-    And "superadmin" sees no "dg-tab-dials" desktop tab
+    Given "e2e-superadmin" has a seeded session
+    And the desktop dial-capability probe answers dark for "e2e-superadmin"
+    When "e2e-superadmin" navigates to "/desktop"
+    Then "e2e-superadmin" sees the "desktop-governance-view" console
+    And "e2e-superadmin" sees the "dg-tab-sudo" desktop tab
+    And "e2e-superadmin" sees no "dg-tab-dials" desktop tab
 
   @offline
   Scenario: with no device to pick, the SSH terminal cannot be opened and the gate help says why
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/desktop"
-    And "admin-domain-a" opens the "dg-tab-terminal" desktop tab
-    Then "admin-domain-a" sees the "desktop-ssh-terminal-view" console
-    And the "dst-open" desktop control is disabled for "admin-domain-a" with the gate help "dst-gate-help" saying "Pick a device to open an SSH terminal on."
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/desktop"
+    And "e2e-admin" opens the "dg-tab-terminal" desktop tab
+    Then "e2e-admin" sees the "desktop-ssh-terminal-view" console
+    And the "dst-open" desktop control is disabled for "e2e-admin" with the gate help "dst-gate-help" saying "Pick a device to open an SSH terminal on."
 
   @offline
   Scenario: with no device to pick, desktop sudo cannot be granted and the gate help says why
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/desktop"
-    And "admin-domain-a" opens the "dg-tab-sudo" desktop tab
-    Then "admin-domain-a" sees the "desktop-sudo-view" console
-    And the "ds-grant" desktop control is disabled for "admin-domain-a" with the gate help "ds-gate-help" saying "Pick a device to grant sudo on."
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/desktop"
+    And "e2e-admin" opens the "dg-tab-sudo" desktop tab
+    Then "e2e-admin" sees the "desktop-sudo-view" console
+    And the "ds-grant" desktop control is disabled for "e2e-admin" with the gate help "ds-gate-help" saying "Pick a device to grant sudo on."
 
   # ── @cluster: GET /bff/admin/desktop/sudo — the list any ADMIN/SUPERADMIN reads ──
 
   @cluster
   Scenario: a domain admin lists desktop sudo grants (ALLOW) — 200
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" GETs "/bff/admin/desktop/sudo"
+    Given "e2e-admin" is logged in
+    When "e2e-admin" GETs "/bff/admin/desktop/sudo"
     Then the response status is 200
 
   @cluster
   Scenario: a superadmin lists desktop sudo grants (ALLOW) — 200
-    Given "superadmin" is logged in
-    When "superadmin" GETs "/bff/admin/desktop/sudo"
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" GETs "/bff/admin/desktop/sudo"
     Then the response status is 200
 
   @cluster
   Scenario: a mod reading desktop sudo grants is forbidden (sibling, not subset) — 403
-    Given "mod-user" is logged in
-    When "mod-user" GETs "/bff/admin/desktop/sudo"
+    Given "e2e-mod" is logged in
+    When "e2e-mod" GETs "/bff/admin/desktop/sudo"
     Then the response status is 403
 
   @cluster
   Scenario: a plain user reading desktop sudo grants is forbidden — 403
-    Given "plain-user" is logged in
-    When "plain-user" GETs "/bff/admin/desktop/sudo"
+    Given "e2e-user" is logged in
+    When "e2e-user" GETs "/bff/admin/desktop/sudo"
     Then the response status is 403
 
   @cluster
@@ -121,8 +121,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a mod cannot mint a desktop step-up — 403
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/desktop/step-up" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/desktop/step-up" with body:
       """
       {}
       """
@@ -130,8 +130,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a plain user cannot mint a desktop step-up — 403
-    Given "plain-user" is logged in
-    When "plain-user" POSTs to "/bff/admin/desktop/step-up" with body:
+    Given "e2e-user" is logged in
+    When "e2e-user" POSTs to "/bff/admin/desktop/step-up" with body:
       """
       {}
       """
@@ -142,8 +142,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
   # mesh and this row becomes 200 or a licence 403 — re-pin it then, not before.
   @cluster
   Scenario: a domain admin reaches the desktop step-up mint, which ships dark — 503
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" POSTs to "/bff/admin/desktop/step-up" with body:
+    Given "e2e-admin" is logged in
+    When "e2e-admin" POSTs to "/bff/admin/desktop/step-up" with body:
       """
       {}
       """
@@ -156,8 +156,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a domain admin's remote-install is refused with the device-terminal step-up signal
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
+    Given "e2e-admin" is logged in
+    When "e2e-admin" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
       """
       {"deviceId":"e2e-deny-probe","appRef":"org.example.E2eProbe"}
       """
@@ -165,8 +165,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a superadmin's remote-install is refused with the same step-up signal
-    Given "superadmin" is logged in
-    When "superadmin" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
       """
       {"deviceId":"e2e-deny-probe","appRef":"org.example.E2eProbe"}
       """
@@ -174,8 +174,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a mod's remote-install is a bare role refusal that carries no step-up signal
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
       """
       {"deviceId":"e2e-deny-probe","appRef":"org.example.E2eProbe"}
       """
@@ -183,8 +183,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a plain user's remote-install is a bare role refusal that carries no step-up signal
-    Given "plain-user" is logged in
-    When "plain-user" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
+    Given "e2e-user" is logged in
+    When "e2e-user" POSTs to "/bff/admin/desktop/remote-install" capturing the step-up signal with body:
       """
       {"deviceId":"e2e-deny-probe","appRef":"org.example.E2eProbe"}
       """
@@ -194,8 +194,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a mod cannot open an in-UI SSH terminal session — 403
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/desktop/ssh-terminal/sessions?deviceId=e2e-deny-probe" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/desktop/ssh-terminal/sessions?deviceId=e2e-deny-probe" with body:
       """
       {}
       """
@@ -203,8 +203,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a plain user cannot open an in-UI SSH terminal session — 403
-    Given "plain-user" is logged in
-    When "plain-user" POSTs to "/bff/admin/desktop/ssh-terminal/sessions?deviceId=e2e-deny-probe" with body:
+    Given "e2e-user" is logged in
+    When "e2e-user" POSTs to "/bff/admin/desktop/ssh-terminal/sessions?deviceId=e2e-deny-probe" with body:
       """
       {}
       """
@@ -212,8 +212,8 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a mod cannot grant desktop sudo — 403
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/desktop/sudo/grant" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/desktop/sudo/grant" with body:
       """
       {"subject":"google:plain-user@example.test","deviceId":"e2e-deny-probe"}
       """
@@ -221,6 +221,6 @@ Feature: Desktop governance — hidden dial tier, gated terminal and sudo, and t
 
   @cluster
   Scenario: a plain user cannot revoke a desktop sudo grant — 403
-    Given "plain-user" is logged in
-    When "plain-user" DELETEs "/bff/admin/desktop/sudo/e2e-deny-probe"
+    Given "e2e-user" is logged in
+    When "e2e-user" DELETEs "/bff/admin/desktop/sudo/e2e-deny-probe"
     Then the response status is 403

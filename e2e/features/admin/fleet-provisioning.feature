@@ -19,42 +19,42 @@
 Feature: Fleet provisioning — superadmin owner assignment + fleet entitlements
 
   Scenario: a superadmin assigns a phone's fleet owner on the phone-fleet console
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
-    When "superadmin" assigns the first phone to owner "casdoor:fleet-owner-a" in domain "domain-a"
-    Then "superadmin" sees the first phone owned by "casdoor:fleet-owner-a"
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
+    When "e2e-superadmin" assigns the first phone to owner "casdoor:e2e-fleet" in domain "domain-a"
+    Then "e2e-superadmin" sees the first phone owned by "casdoor:e2e-fleet"
 
   Scenario: a superadmin reaches the Fleet entitlements console (ALLOW)
-    Given "superadmin" has a seeded session
-    When "superadmin" navigates to "/admin/fleet-entitlements"
-    Then "superadmin" sees the "fleet-entitlements-view" console
+    Given "e2e-superadmin" has a seeded session
+    When "e2e-superadmin" navigates to "/admin/fleet-entitlements"
+    Then "e2e-superadmin" sees the "fleet-entitlements-view" console
 
   Scenario: a superadmin grants then revokes a fleet entitlement
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/fleet-entitlements"
-    Then "superadmin" sees the "fleet-entitlements-view" console
-    When "superadmin" grants a fleet entitlement to "casdoor:fleet-owner-a"
-    Then "superadmin" sees a fleet entitlement for "casdoor:fleet-owner-a"
-    When "superadmin" revokes the fleet entitlement for "casdoor:fleet-owner-a"
-    Then "superadmin" sees no fleet entitlement for "casdoor:fleet-owner-a"
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/fleet-entitlements"
+    Then "e2e-superadmin" sees the "fleet-entitlements-view" console
+    When "e2e-superadmin" grants a fleet entitlement to "casdoor:e2e-fleet"
+    Then "e2e-superadmin" sees a fleet entitlement for "casdoor:e2e-fleet"
+    When "e2e-superadmin" revokes the fleet entitlement for "casdoor:e2e-fleet"
+    Then "e2e-superadmin" sees no fleet entitlement for "casdoor:e2e-fleet"
 
   Scenario: the Fleet entitlements menu item is superadmin-only (surfaced vs hidden)
-    Given "superadmin" has a seeded session in their own context
-    And "admin-domain-a" has a seeded session in their own context
-    When "superadmin" navigates to "/admin"
-    And "admin-domain-a" navigates to "/admin"
-    Then "superadmin" sees the "fleet-entitlements" menu item
-    And "admin-domain-a" does not see the "fleet-entitlements" menu item
+    Given "e2e-superadmin" has a seeded session in their own context
+    And "e2e-admin" has a seeded session in their own context
+    When "e2e-superadmin" navigates to "/admin"
+    And "e2e-admin" navigates to "/admin"
+    Then "e2e-superadmin" sees the "fleet-entitlements" menu item
+    And "e2e-admin" does not see the "fleet-entitlements" menu item
 
   Scenario: a domain admin is bounced from the Fleet entitlements console (DENY)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/admin/fleet-entitlements"
-    Then "admin-domain-a" is shown the denied notice
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/admin/fleet-entitlements"
+    Then "e2e-admin" is shown the denied notice
 
   # A domain admin genuinely holds ROLE_ADMIN — yet the entitlement admin surface is
   # hasRole('SUPERADMIN') only, so even the LIST is rejected outright: 403 only, never a 400.
   Scenario: a domain admin's fleet-entitlements read is rejected outright — 403 only (DENY)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" GETs "/bff/superadmin/fleet-entitlements"
+    Given "e2e-admin" is logged in
+    When "e2e-admin" GETs "/bff/superadmin/fleet-entitlements"
     Then the response status is 403
