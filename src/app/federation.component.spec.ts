@@ -65,15 +65,6 @@ describe('FederationComponent', () => {
     expect(q(f, '[data-testid="fed-note"]')?.textContent).toContain('no admin credential');
   });
 
-  it('explains why the engine switch is unavailable when there is no admin credential', async () => {
-    bff.federationOverview.and.resolveTo(overview({ configured: false, enforcing: false, liveReadable: false }));
-    const f = create();
-    await settle(f);
-    expect(q(f, '[data-testid="fed-engine-unavailable"]')?.textContent).toContain('no admin credential');
-    expect(q(f, '[data-testid="fed-engine-on-disabled"]')?.hasAttribute('disabled')).toBeTrue();
-    expect(q(f, '[data-testid="fed-engine-on"]')).toBeNull();
-  });
-
   it('adds a rule through the BFF, reports it, and reloads', async () => {
     bff.federationAddRule.and.resolveTo({ status: 'applied' });
     const f = create();

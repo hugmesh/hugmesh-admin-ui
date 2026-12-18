@@ -62,10 +62,9 @@ describe('ImageGenWorklistWizardComponent', () => {
       id: 'x', label: 'x', provider: 'google', roles, registrationComplete: true,
     }));
     bff = jasmine.createSpyObj<BffService>('BffService', [
-      'listDomains', 'submitWorklistBatch', 'imageBuildEvents', 'listImageBuilds', 'imageBuildCatalog',
+      'listDomains', 'submitWorklistBatch', 'imageBuildEvents', 'listImageBuilds',
     ]);
     bff.listDomains.and.resolveTo(DOMAINS);
-    bff.imageBuildCatalog.and.resolveTo(null as never);
     bff.submitWorklistBatch.and.resolveTo(batchResult(2));
     bff.imageBuildEvents.and.returnValue(new Promise<void>(() => { /* pending */ }));
     bff.listImageBuilds.and.resolveTo({ builds: [], launchReal: true });
@@ -534,7 +533,7 @@ describe('enumerateBuilds (every catalog combination is selectable)', () => {
       mesh: [{
         role: 'omnibus', label: 'Omnibus', image_class: 'node' as const,
         platforms: [
-          { platform: 'x86', axes: {} as Record<string, string[]> },
+          { platform: 'x86', axes: {} },
           { platform: 'rpi5', axes: { board: ['rpi5', 'rpi4'] } },
         ],
       }],

@@ -116,7 +116,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('appeals');
     expect(link).withContext('appeals menu link').not.toBeNull();
-    expect(link!.label).toBe('Appeals');
+    expect(link!.textContent!.trim()).toBe('Appeals');
   });
 
   it('hides the superadmin-only Device licenses menu item from a non-superadmin', () => {
@@ -132,7 +132,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('device-licenses');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Device licenses');
+    expect(link!.textContent!.trim()).toBe('Device licenses');
   });
 
   it('hides the superadmin-only Pending devices menu item from a non-superadmin', () => {
@@ -148,7 +148,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('device-pending');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Pending devices');
+    expect(link!.textContent!.trim()).toBe('Pending devices');
   });
 
   it('hides the superadmin-only Phone fleet menu item from a non-superadmin', () => {
@@ -164,7 +164,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('phone-fleet');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Phone fleet');
+    expect(link!.textContent!.trim()).toBe('Phone fleet');
   });
 
   it('surfaces the My fleet menu item for a fleet-capable session', () => {
@@ -173,7 +173,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('my-fleet');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('My fleet');
+    expect(link!.textContent!.trim()).toBe('My fleet');
   });
 
   it('hides the My fleet menu item from a session without the fleet capability', () => {
@@ -196,7 +196,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('fleet-entitlements');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Fleet entitlements');
+    expect(link!.textContent!.trim()).toBe('Fleet entitlements');
   });
 
   it('hides the superadmin-only Egress VPN menu item from a non-superadmin', () => {
@@ -212,7 +212,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('egress-vpn');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Egress VPN');
+    expect(link!.textContent!.trim()).toBe('Egress VPN');
   });
 
   it('hides the superadmin-only Domains menu item from a non-superadmin (admin/mod/user)', () => {
@@ -228,7 +228,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('superadmin/domains');
     expect(link).not.toBeNull();
-    expect(link!.label).toBe('Domains');
+    expect(link!.textContent!.trim()).toBe('Domains');
   });
 
   it('loads the allowlist on init and renders both lists', async () => {
@@ -359,8 +359,6 @@ describe('AdminComponent menu — Guided tasks gate', () => {
     fixture = TestBed.createComponent(AdminComponent);
   });
 
-  const menuItem = (path: string) => fixture.componentInstance.menu().find((i) => i.path === path) ?? null;
-
   async function render(): Promise<HTMLElement> {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -396,7 +394,7 @@ describe('AdminComponent menu — Guided tasks gate', () => {
     const el = await render();
     const link = menuItem('tasks');
     expect(link).withContext('guided tasks menu link').not.toBeNull();
-    expect(link!.label).toContain('Guided tasks');
+    expect(link!.textContent).toContain('Guided tasks');
   });
 
   it('keeps the tasks gate independent of the workload-console probe', async () => {
@@ -421,10 +419,7 @@ describe('AdminComponent menu — Guided tasks gate', () => {
  * how the hugmesh.net host actually mounts this remote) and asserts
  * the rendered anchors resolve to `/admin/<path>`, not `/<path>`.
  */
-// PENDING since #72 (Argo tab) removed the in-page <nav data-menu> from admin.component.html:
-// these assert hrefs on that nav, which no longer renders. Re-point them at wherever the menu
-// is rendered now (or delete them) when that is decided; until then they cannot pass.
-xdescribe('AdminComponent menu — resolved navigation targets', () => {
+describe('AdminComponent menu — resolved navigation targets', () => {
   beforeEach(async () => {
     const bff = jasmine.createSpyObj<BffService>('BffService', ['allowlist', 'invite']);
     bff.allowlist.and.resolveTo({ emails: [], discord: [] });
