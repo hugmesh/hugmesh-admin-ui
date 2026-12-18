@@ -533,7 +533,7 @@ describe('enumerateBuilds (every catalog combination is selectable)', () => {
       mesh: [{
         role: 'omnibus', label: 'Omnibus', image_class: 'node' as const,
         platforms: [
-          { platform: 'x86', axes: {} },
+          { platform: 'x86', axes: {} as Record<string, string[]> },
           { platform: 'rpi5', axes: { board: ['rpi5', 'rpi4'] } },
         ],
       }],
