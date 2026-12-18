@@ -21,6 +21,10 @@ describe('AdminComponent', () => {
   const gamesAdmin = signal(false);
   const gamesRunner = signal(false);
 
+  // The section list lives in the host shell's submenu now; this component only owns the
+  // (still tested) set of sections the session may see.
+  const menuItem = (path: string) => fixture.componentInstance.menu().find((i) => i.path === path) ?? null;
+
   beforeEach(async () => {
     superadmin.set(false);
     fleetAdmin.set(true);
@@ -46,43 +50,42 @@ describe('AdminComponent', () => {
   it('renders an admin menu linking to the Backup, Recovery, Backups, Announcements, Test reports and Forum modules', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const menu = el.querySelector('[data-testid="admin-menu"]');
-    expect(menu).withContext('admin menu nav').not.toBeNull();
-    expect(menu!.getAttribute('aria-label')).toBe('Admin modules');
-    expect(el.querySelector('[data-menu="backup"]')).not.toBeNull();
-    expect(el.querySelector('[data-menu="recovery"]')).not.toBeNull();
-    expect(el.querySelector('[data-menu="backups"]')).not.toBeNull();
-    expect(el.querySelector('[data-menu="announcements"]')).not.toBeNull();
-    expect(el.querySelector('[data-menu="test-reports"]')).not.toBeNull();
-    expect(el.querySelector('[data-menu="forum"]')).not.toBeNull();
+    // The in-page link list is gone: the host shell's submenu is the one place sections are listed.
+    expect(el.querySelector('[data-testid="admin-menu"]')).toBeNull();
+    expect(menuItem('backup')).not.toBeNull();
+    expect(menuItem('recovery')).not.toBeNull();
+    expect(menuItem('backups')).not.toBeNull();
+    expect(menuItem('announcements')).not.toBeNull();
+    expect(menuItem('test-reports')).not.toBeNull();
+    expect(menuItem('forum')).not.toBeNull();
   });
 
   it('links every admin page an ADMIN can open, including the ones that used to be unreachable', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     for (const p of ['backing-services', 'oidc-providers', 'member-defaults', 'federation']) {
-      expect(el.querySelector(`[data-menu="${p}"]`)).withContext(p).not.toBeNull();
+      expect(menuItem(p)).withContext(p).not.toBeNull();
     }
   });
 
   it('shows Games services only to a games-services admin or runner', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="games-services"]')).toBeNull();
+    expect(menuItem('games-services')).toBeNull();
     gamesRunner.set(true);
     fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
     fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="games-services"]')).not.toBeNull();
+    expect(menuItem('games-services')).not.toBeNull();
   });
 
   it('shows the Anubis admin to a superadmin only', () => {
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="superadmin/anubis"]')).toBeNull();
+    expect(menuItem('superadmin/anubis')).toBeNull();
     superadmin.set(true);
     fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-menu="superadmin/anubis"]')).not.toBeNull();
+    expect(menuItem('superadmin/anubis')).not.toBeNull();
   });
 
   it('asks for a Discord user ID first and explains why (an ID cannot be taken, a username can)', () => {
@@ -111,7 +114,7 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="appeals"]');
+    const link = menuItem('appeals');
     expect(link).withContext('appeals menu link').not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Appeals');
   });
@@ -120,14 +123,14 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="device-licenses"]')).toBeNull();
+    expect(menuItem('device-licenses')).toBeNull();
   });
 
   it('surfaces the Device licenses menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="device-licenses"]');
+    const link = menuItem('device-licenses');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Device licenses');
   });
@@ -136,14 +139,14 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="device-pending"]')).toBeNull();
+    expect(menuItem('device-pending')).toBeNull();
   });
 
   it('surfaces the Pending devices menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="device-pending"]');
+    const link = menuItem('device-pending');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Pending devices');
   });
@@ -152,14 +155,14 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="phone-fleet"]')).toBeNull();
+    expect(menuItem('phone-fleet')).toBeNull();
   });
 
   it('surfaces the Phone fleet menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="phone-fleet"]');
+    const link = menuItem('phone-fleet');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Phone fleet');
   });
@@ -168,7 +171,7 @@ describe('AdminComponent', () => {
     fleetAdmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="my-fleet"]');
+    const link = menuItem('my-fleet');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('My fleet');
   });
@@ -177,21 +180,21 @@ describe('AdminComponent', () => {
     fleetAdmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="my-fleet"]')).toBeNull();
+    expect(menuItem('my-fleet')).toBeNull();
   });
 
   it('hides the superadmin-only Fleet entitlements menu item from a non-superadmin', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="fleet-entitlements"]')).toBeNull();
+    expect(menuItem('fleet-entitlements')).toBeNull();
   });
 
   it('surfaces the Fleet entitlements menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="fleet-entitlements"]');
+    const link = menuItem('fleet-entitlements');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Fleet entitlements');
   });
@@ -200,14 +203,14 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="egress-vpn"]')).toBeNull();
+    expect(menuItem('egress-vpn')).toBeNull();
   });
 
   it('surfaces the Egress VPN menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="egress-vpn"]');
+    const link = menuItem('egress-vpn');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Egress VPN');
   });
@@ -216,14 +219,14 @@ describe('AdminComponent', () => {
     superadmin.set(false);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-menu="superadmin/domains"]')).toBeNull();
+    expect(menuItem('superadmin/domains')).toBeNull();
   });
 
   it('surfaces the Domains menu item for a superadmin', () => {
     superadmin.set(true);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const link = el.querySelector('[data-menu="superadmin/domains"]');
+    const link = menuItem('superadmin/domains');
     expect(link).not.toBeNull();
     expect(link!.textContent!.trim()).toBe('Domains');
   });
@@ -369,27 +372,27 @@ describe('AdminComponent menu — Guided tasks gate', () => {
     bff.adminTasks.and.resolveTo({ state: 'unavailable' });
     const el = await render();
     expect(bff.adminTasks).toHaveBeenCalled();
-    expect(el.querySelector('[data-menu="usage"]')).withContext('the rest of the menu renders').not.toBeNull();
-    expect(el.querySelector('[data-menu="tasks"]')).toBeNull();
+    expect(menuItem('usage')).withContext('the rest of the menu renders').not.toBeNull();
+    expect(menuItem('tasks')).toBeNull();
     expect(el.textContent).not.toContain('Guided tasks');
   });
 
   it('leaves Guided tasks out of the menu when the catalogue load fails', async () => {
     bff.adminTasks.and.resolveTo({ state: 'error', status: 500 });
     const el = await render();
-    expect(el.querySelector('[data-menu="tasks"]')).toBeNull();
+    expect(menuItem('tasks')).toBeNull();
   });
 
   it('leaves Guided tasks out of the menu when the probe throws', async () => {
     bff.adminTasks.and.rejectWith(new Error('boom'));
     const el = await render();
-    expect(el.querySelector('[data-menu="tasks"]')).toBeNull();
+    expect(menuItem('tasks')).toBeNull();
   });
 
   it('lists Guided tasks once the catalogue loads', async () => {
     bff.adminTasks.and.resolveTo({ state: 'ok', tasks: [] });
     const el = await render();
-    const link = el.querySelector('[data-menu="tasks"]');
+    const link = menuItem('tasks');
     expect(link).withContext('guided tasks menu link').not.toBeNull();
     expect(link!.textContent).toContain('Guided tasks');
   });
@@ -398,8 +401,8 @@ describe('AdminComponent menu — Guided tasks gate', () => {
     bff.workloadCapability.and.resolveTo({ enabled: true, readOnly: true, domain: 'd' });
     bff.adminTasks.and.resolveTo({ state: 'unavailable' });
     const el = await render();
-    expect(el.querySelector('[data-menu="workloads"]')).withContext('workload probe passed').not.toBeNull();
-    expect(el.querySelector('[data-menu="tasks"]')).withContext('tasks probe failed').toBeNull();
+    expect(menuItem('workloads')).withContext('workload probe passed').not.toBeNull();
+    expect(menuItem('tasks')).withContext('tasks probe failed').toBeNull();
   });
 });
 

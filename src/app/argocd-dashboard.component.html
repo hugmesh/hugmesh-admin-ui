@@ -95,6 +95,86 @@
     </ul>
 
     <button type="button" data-testid="argocd-detail-sync" (click)="askSync(detail.app.name)">Sync this app</button>
+
+    <!-- Pods: live state, usage and podman-style controls. -->
+    <h4 id="argocd-pods-heading">Workloads and pods</h4>
+    <ng-container *ngIf="pods() as po; else noPods">
+      <p class="pod-summary" data-testid="argocd-pod-summary">
+        <strong>{{ po.pods }}</strong> pods ({{ po.podsReady }} ready) in <strong>{{ po.workloads }}</strong> workloads ·
+        restarts <strong>{{ po.restarts }}</strong> ·
+        CPU <strong>{{ cpu(po.cpuMillicores) }}</strong> · memory <strong>{{ mem(po.memoryBytes) }}</strong>
+        <span *ngIf="!po.metricsAvailable"> (usage needs the metrics API)</span>
+      </p>
+      <section *ngFor="let w of po.items" class="workload" [attr.data-workload]="w.kind + '/' + w.name">
+        <header class="workload-head">
+          <h5>{{ w.kind }} {{ w.name }}</h5>
+          <span class="badge" [class]="'badge ' + (w.ready === w.desired && w.desired > 0 ? 'is-healthy' : (w.desired === 0 ? 'is-unknown' : 'is-progressing'))">
+            {{ w.ready }}/{{ w.desired }} ready
+          </span>
+          <span class="badge is-unknown" *ngIf="qosFor(w)">QoS {{ qosFor(w) }}</span>
+          <span class="workload-actions">
+            <button type="button" (click)="ask('restart', w.kind, w.name)" [attr.aria-label]="'Restart ' + w.name">Restart</button>
+            <button type="button" *ngIf="w.desired > 0" (click)="ask('stop', w.kind, w.name)" [attr.aria-label]="'Stop ' + w.name">Stop</button>
+            <button type="button" *ngIf="w.desired === 0" (click)="ask('start', w.kind, w.name, 1)" [attr.aria-label]="'Start ' + w.name">Start</button>
+            <label class="scale">Scale
+              <input type="number" min="0" max="20" #rep [value]="w.desired" [attr.aria-label]="'Replicas for ' + w.name" />
+            </label>
+            <button type="button" (click)="ask('scale', w.kind, w.name, +rep.value)" [attr.aria-label]="'Apply scale to ' + w.name">Apply</button>
+          </span>
+        </header>
+        <table class="pods" [attr.aria-label]="'Pods of ' + w.name">
+          <thead><tr><th>Pod</th><th>Status</th><th>Ready</th><th>Restarts</th><th>CPU</th><th>Memory</th><th>Node</th><th>IP</th><th>Started</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of w.pods" [attr.data-pod]="p.name">
+              <td>{{ p.name }}</td>
+              <td><span class="badge" [class]="'badge ' + podClass(p.phase, p.ready)">{{ p.phase }}</span>
+                <span *ngFor="let c of p.containers"><span class="reason" *ngIf="c.reason"> {{ c.name }}: {{ c.reason }}</span></span></td>
+              <td>{{ p.ready }}</td>
+              <td>{{ p.restarts }}</td>
+              <td>{{ cpu(p.cpuMillicores) }}</td>
+              <td>{{ mem(p.memoryBytes) }}</td>
+              <td>{{ p.node }}</td>
+              <td>{{ p.ip }}</td>
+              <td>{{ p.startedAt | date:'short' }}</td>
+              <td class="pod-actions">
+                <button type="button" *ngFor="let c of p.containers" (click)="showLogs(p.name, c.name)" [attr.aria-label]="'Logs of ' + p.name + ' ' + c.name">Logs {{ c.name }}</button>
+                <button type="button" (click)="ask('delete-pod', w.kind, p.name)" [attr.aria-label]="'Delete pod ' + p.name">Delete</button>
+              </td>
+            </tr>
+            <tr *ngIf="!w.pods.length"><td colspan="10" class="empty">No pods (workload stopped).</td></tr>
+          </tbody>
+        </table>
+        <details class="resources">
+          <summary>CPU / memory settings</summary>
+          <p class="hint">Requests and limits per container (e.g. 250m, 1Gi). Equal requests and limits make the pod Guaranteed, the last to be killed when the host runs short of RAM. Blank clears a setting.</p>
+          <div class="res-row" *ngFor="let c of resFor(w)">
+            <strong>{{ c.container }}</strong>
+            <label>CPU request <input [value]="c.cpuRequest ?? ''" (input)="field(c, 'cpuRequest', $any($event.target).value)" /></label>
+            <label>CPU limit <input [value]="c.cpuLimit ?? ''" (input)="field(c, 'cpuLimit', $any($event.target).value)" /></label>
+            <label>Memory request <input [value]="c.memoryRequest ?? ''" (input)="field(c, 'memoryRequest', $any($event.target).value)" /></label>
+            <label>Memory limit <input [value]="c.memoryLimit ?? ''" (input)="field(c, 'memoryLimit', $any($event.target).value)" /></label>
+          </div>
+          <button type="button" (click)="saveResources(w, resFor(w))">Save resource settings</button>
+        </details>
+      </section>
+    </ng-container>
+    <ng-template #noPods><p class="empty">Pod details are not available.</p></ng-template>
+
+    <div *ngIf="logPod() as lg" class="log-panel" data-testid="argocd-pod-log">
+      <div class="detail-header"><h5>Log: {{ lg.pod }} / {{ lg.container }}</h5>
+        <button type="button" aria-label="Close log" (click)="closeLogs()">×</button></div>
+      <pre>{{ lg.text }}</pre>
+    </div>
+
+    <div *ngIf="pending() as pa" class="action-confirm" role="group" aria-label="Confirm action" data-testid="argocd-action-confirm">
+      <p>
+        <strong>{{ pa.kind === 'delete-pod' ? 'Delete pod' : pa.kind === 'scale' ? 'Scale to ' + pa.replicas : pa.kind === 'start' ? 'Start' : pa.kind === 'stop' ? 'Stop' : 'Restart' }}</strong>
+        <code>{{ pa.target }}</code>. Type its name to confirm.
+      </p>
+      <input type="text" [value]="typed()" (input)="typed.set($any($event.target).value)" [attr.aria-label]="'Type ' + pa.target + ' to confirm'" />
+      <button type="button" (click)="cancelAction()">Cancel</button>
+      <button type="button" [disabled]="typed() !== pa.target" (click)="runAction()">Run</button>
+    </div>
   </div>
 
   <!-- aria-modal confirm dialog for the (mutating) sync. -->

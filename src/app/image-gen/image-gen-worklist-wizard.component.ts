@@ -19,6 +19,8 @@ import {
   WorklistEntrySelection,
   WorklistUser,
   applySelection,
+  BuildChoice,
+  enumerateBuilds,
   buildWorklistEnvelope,
   entryWireId,
   isDesktopClass,
@@ -115,7 +117,29 @@ export class ImageGenWorklistWizardComponent implements OnInit {
 
   readonly canAddEntry = computed(() => this.entries().length < MAX_ENTRIES);
 
+  /** Every build the image catalog describes (mode x role x platform x axes). */
+  readonly builds = signal<BuildChoice[]>([]);
+  readonly buildModes = computed(() => [...new Set(this.builds().map((b) => b.mode))]);
+  buildsOf(mode: string): BuildChoice[] { return this.builds().filter((b) => b.mode === mode); }
+
+  /** Pick one catalog build for an entry: sets role, platform, class and the board/desktop/flavor axes. */
+  pickBuild(key: string, value: string): void {
+    const b = this.builds().find((x) => x.value === value);
+    if (!b) return;
+    this.applyCatalogSelection(key, {
+      role: b.role, platform: b.platform as never, imageClass: b.imageClass,
+      board: b.board, desktop: b.desktop, flavor: b.flavor,
+    });
+  }
+  buildValue(e: WorklistEntry): string {
+    return this.builds().find((b) => b.role === e.role && b.platform === e.platform
+      && b.board === (e.board ?? '') && b.desktop === (e.desktop ?? '') && b.flavor === (e.flavor ?? ''))?.value ?? '';
+  }
+
   async ngOnInit(): Promise<void> {
+    void this.bff.imageBuildCatalog().then((c) => {
+      if (c?.images?.roles) this.builds.set(enumerateBuilds(c.images.roles));
+    });
     this.domains.set(await this.bff.listDomains());
   }
 

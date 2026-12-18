@@ -442,6 +442,55 @@ export class BffService {
     return r.ok ? r.json() : null;
   }
 
+  // ── ArgoCD pods: live state, usage and podman-style controls (all via the admin BFF) ──
+  private argoBase(name: string): string {
+    return `${CFG.bff}/bff/admin/argocd/applications/${encodeURIComponent(name)}`;
+  }
+  async argoPods(name: string): Promise<ArgoPodOverview | null> {
+    const r = await fetch(`${this.argoBase(name)}/pods`, { credentials: 'include' });
+    return r.ok ? r.json() : null;
+  }
+  async argoWorkloadResources(name: string): Promise<ArgoWorkloadResources[]> {
+    const r = await fetch(`${this.argoBase(name)}/workloads`, { credentials: 'include' });
+    return r.ok ? (await r.json()).items ?? [] : [];
+  }
+  async argoSetResources(app: string, kind: string, workload: string,
+                         containers: ArgoContainerResources[]): Promise<ArgoWorkloadResources | null> {
+    const r = await fetch(`${this.argoBase(app)}/workloads/${kind}/${encodeURIComponent(workload)}/resources`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ containers }),
+    });
+    return r.ok ? r.json() : null;
+  }
+  /** Rolling restart of a workload; the BFF requires the workload name typed back. */
+  async argoRestart(app: string, kind: string, workload: string): Promise<ArgoActionResult | null> {
+    const r = await fetch(`${this.argoBase(app)}/workloads/${kind}/${encodeURIComponent(workload)}/restart`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ confirm: workload }),
+    });
+    return r.ok ? r.json() : null;
+  }
+  /** Start / stop / scale: replicas 0 stops the workload. */
+  async argoScale(app: string, kind: string, workload: string, replicas: number): Promise<ArgoActionResult | null> {
+    const r = await fetch(`${this.argoBase(app)}/workloads/${kind}/${encodeURIComponent(workload)}/scale`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ replicas, confirm: workload }),
+    });
+    return r.ok ? r.json() : null;
+  }
+  /** Delete one pod; its controller recreates it. */
+  async argoDeletePod(app: string, pod: string): Promise<ArgoActionResult | null> {
+    const r = await fetch(`${this.argoBase(app)}/pods/${encodeURIComponent(pod)}?confirm=${encodeURIComponent(pod)}`, {
+      method: 'DELETE', credentials: 'include',
+    });
+    return r.ok ? r.json() : null;
+  }
+  async argoPodLogs(app: string, pod: string, container: string, tail = 200): Promise<string | null> {
+    const q = `tail=${tail}` + (container ? `&container=${encodeURIComponent(container)}` : '');
+    const r = await fetch(`${this.argoBase(app)}/pods/${encodeURIComponent(pod)}/logs?${q}`, { credentials: 'include' });
+    return r.ok ? r.text() : null;
+  }
+
   // ── Unified admin-task wizard (validate → preview → apply per step) ──
   /** Load the guided-task catalogue (`GET /bff/admin/tasks`). It tells three cases apart,
    *  which the old `TaskDef[]` return folded into one empty list:
@@ -2348,6 +2397,27 @@ export interface ArgoAppDetail {
   resourceTree: { nodes: ArgoResourceNode[] };
   message: string;
 }
+export interface ArgoContainerState { name: string; image: string; ready: boolean; restarts: number; state: string; reason: string | null; }
+export interface ArgoPod {
+  name: string; namespace: string; workloadKind: string; workload: string; phase: string; ready: string;
+  restarts: number; node: string | null; ip: string | null; startedAt: string | null; qosClass: string | null;
+  cpuMillicores: number | null; memoryBytes: number | null; containers: ArgoContainerState[];
+}
+export interface ArgoWorkload {
+  kind: string; name: string; namespace: string; desired: number; ready: number; updated: number; available: number;
+  pods: ArgoPod[];
+}
+export interface ArgoPodOverview {
+  workloads: number; pods: number; podsReady: number; restarts: number;
+  cpuMillicores: number | null; memoryBytes: number | null; metricsAvailable: boolean;
+  items: ArgoWorkload[]; unavailable: boolean;
+}
+export interface ArgoContainerResources {
+  container: string; cpuRequest: string | null; memoryRequest: string | null; cpuLimit: string | null; memoryLimit: string | null;
+}
+export interface ArgoWorkloadResources { kind: string; name: string; namespace: string; qosClass: string; containers: ArgoContainerResources[]; }
+export interface ArgoActionResult { action: string; target: string; accepted: boolean; message: string; }
+
 export interface ArgoSyncResult {
   name: string; accepted: boolean; phase: string; revision: string; message: string;
 }

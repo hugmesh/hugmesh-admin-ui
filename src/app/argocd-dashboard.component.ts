@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BffService, ArgoApp, ArgoAppDetail } from './bff.service';
+import { BffService, ArgoApp, ArgoAppDetail, ArgoPodOverview, ArgoWorkloadResources, ArgoContainerResources } from './bff.service';
 import { FocusTrapDirective } from './a11y/focus-trap.directive';
 import { CapabilityGateComponent } from './platform/capability-gate.component';
 import { PlatformCapabilitiesService } from './platform/platform-capabilities.service';
@@ -41,6 +41,16 @@ export class ArgocdDashboardComponent implements OnInit {
   /** Live-region status message (sync results / errors). */
   readonly status = signal('');
 
+  // ── pods: live state, usage and controls for the open application ──
+  readonly pods = signal<ArgoPodOverview | null>(null);
+  readonly resources = signal<ArgoWorkloadResources[]>([]);
+  /** Pod whose log is open, with its text. */
+  readonly logPod = signal<{ pod: string; container: string; text: string } | null>(null);
+  /** A pending destructive action; the person types the target's name to run it. */
+  readonly pending = signal<{ kind: 'restart' | 'stop' | 'start' | 'delete-pod' | 'scale'; app: string; wkind: string; target: string; replicas?: number } | null>(null);
+  readonly typed = signal('');
+  private timer: ReturnType<typeof setInterval> | null = null;
+
   /** Whether ArgoCD (the GitOps reconciler) is present on this deployment. When absent the
    *  whole dashboard is replaced by the capability-gate notice and no apps are fetched —
    *  graceful degradation instead of a 503/error. The BFF stays the authoritative gate. */
@@ -73,9 +83,77 @@ export class ArgocdDashboardComponent implements OnInit {
 
   async open(name: string): Promise<void> {
     this.selected.set(await this.bff.argoApplication(name));
+    await this.loadPods(name);
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => { const a = this.selected()?.app.name; if (a) void this.loadPods(a); }, 5000);
   }
 
-  closeDetail(): void { this.selected.set(null); }
+  closeDetail(): void {
+    this.selected.set(null); this.pods.set(null); this.logPod.set(null); this.pending.set(null);
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+  }
+
+  async loadPods(app: string): Promise<void> {
+    this.pods.set(await this.bff.argoPods(app));
+    this.resources.set(await this.bff.argoWorkloadResources(app));
+  }
+
+  /** Human memory: 273 Mi / 1.5 Gi. */
+  mem(b: number | null): string {
+    if (b === null || b === undefined) return 'n/a';
+    if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' Gi';
+    return Math.round(b / 1048576) + ' Mi';
+  }
+  cpu(m: number | null): string { return m === null || m === undefined ? 'n/a' : m + ' m'; }
+  podClass(phase: string, ready: string): string {
+    const [a, b] = ready.split('/');
+    if (phase === 'Running' && a === b) return 'is-healthy';
+    if (phase === 'Pending' || phase === 'Terminating' || phase === 'Running') return 'is-progressing';
+    return 'is-degraded';
+  }
+  resFor(w: { kind: string; name: string }): ArgoContainerResources[] {
+    return this.resources().find((r) => r.kind === w.kind && r.name === w.name)?.containers ?? [];
+  }
+  qosFor(w: { kind: string; name: string }): string {
+    return this.resources().find((r) => r.kind === w.kind && r.name === w.name)?.qosClass ?? '';
+  }
+
+  ask(kind: 'restart' | 'stop' | 'start' | 'delete-pod' | 'scale', wkind: string, target: string, replicas?: number): void {
+    const app = this.selected()?.app.name;
+    if (!app) return;
+    this.typed.set('');
+    this.pending.set({ kind, app, wkind, target, replicas });
+  }
+  cancelAction(): void { this.pending.set(null); this.typed.set(''); }
+  async runAction(): Promise<void> {
+    const p = this.pending();
+    if (!p || this.typed() !== p.target) return;
+    this.pending.set(null);
+    const res = p.kind === 'restart' ? await this.bff.argoRestart(p.app, p.wkind, p.target)
+      : p.kind === 'delete-pod' ? await this.bff.argoDeletePod(p.app, p.target)
+      : await this.bff.argoScale(p.app, p.wkind, p.target, p.kind === 'stop' ? 0 : (p.replicas ?? 1));
+    this.status.set(res ? `${res.message}: ${p.target}` : `${p.kind} of ${p.target} failed.`);
+    this.typed.set('');
+    await this.loadPods(p.app);
+  }
+  async showLogs(pod: string, container: string): Promise<void> {
+    const app = this.selected()?.app.name;
+    if (!app) return;
+    const text = await this.bff.argoPodLogs(app, pod, container, 300);
+    this.logPod.set({ pod, container, text: text ?? 'Could not read the log.' });
+  }
+  closeLogs(): void { this.logPod.set(null); }
+  /** Save edited cpu/memory settings of one workload (blank clears a setting). */
+  async saveResources(w: { kind: string; name: string }, containers: ArgoContainerResources[]): Promise<void> {
+    const app = this.selected()?.app.name;
+    if (!app) return;
+    const r = await this.bff.argoSetResources(app, w.kind, w.name, containers);
+    this.status.set(r ? `Resources saved for ${w.name} (${r.qosClass}).` : `Saving resources for ${w.name} failed: check the values (e.g. 250m, 1Gi).`);
+    await this.loadPods(app);
+  }
+  field(c: ArgoContainerResources, key: 'cpuRequest' | 'memoryRequest' | 'cpuLimit' | 'memoryLimit', v: string): void {
+    c[key] = v.trim() === '' ? null : v.trim();
+  }
 
   /** Step 1 of the guarded sync: open the aria-modal confirm dialog. Suppressed when ArgoCD
    *  is absent (the action UI is not rendered then; this keeps the state honest too). */
