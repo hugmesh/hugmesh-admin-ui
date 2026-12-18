@@ -19,11 +19,11 @@
 Feature: Admin consoles fit a 390x844 phone without horizontal scrolling
 
   Scenario Outline: <console> fits a 390px phone inside the host shell
-    Given "superadmin" is logged in
-    And "superadmin" uses a 390x844 viewport
-    When "superadmin" navigates to "<path>"
-    Then "superadmin" sees the "<view>" console
-    And "superadmin" sees no horizontal overflow
+    Given "e2e-superadmin" is logged in
+    And "e2e-superadmin" uses a 390x844 viewport
+    When "e2e-superadmin" navigates to "<path>"
+    Then "e2e-superadmin" sees the "<view>" console
+    And "e2e-superadmin" sees no horizontal overflow
 
     Examples:
       | console             | path                       | view                     |
@@ -31,8 +31,8 @@ Feature: Admin consoles fit a 390x844 phone without horizontal scrolling
       | Domain capabilities | /admin/domain-capabilities | domain-capabilities-view |
 
   Scenario: the API docs fit a 390px phone inside the host shell, navigator above the pane
-    Given "superadmin" is logged in
-    And "superadmin" uses a 390x844 viewport
-    When "superadmin" navigates to "/admin/docs"
-    Then "superadmin" sees the API docs navigator above its detail pane
-    And "superadmin" sees no horizontal overflow
+    Given "e2e-superadmin" is logged in
+    And "e2e-superadmin" uses a 390x844 viewport
+    When "e2e-superadmin" navigates to "/admin/docs"
+    Then "e2e-superadmin" sees the API docs navigator above its detail pane
+    And "e2e-superadmin" sees no horizontal overflow

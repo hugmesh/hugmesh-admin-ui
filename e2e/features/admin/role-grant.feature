@@ -44,18 +44,18 @@ Feature: Standalone Casdoor role grant/revoke — the real ROLE_MATRIX grant lev
   So the cross-service unlock loop (grant ROLE_MATRIX -> Matrix surface reachable) has a real, gated origin
 
   Scenario: an admin grants and then revokes ROLE_MATRIX for a user via the BFF (ALLOW)
-    Given "admin-domain-a" is logged in in their own context
-    When "admin-domain-a" grants the "ROLE_MATRIX" role to "e2e-role-grant-victim" via the BFF
+    Given "e2e-admin" is logged in in their own context
+    When "e2e-admin" grants the "ROLE_MATRIX" role to "e2e-role-grant-victim" via the BFF
     Then the role response reports "granted" role "ROLE_MATRIX" for "e2e-role-grant-victim"
-    When "admin-domain-a" revokes the "ROLE_MATRIX" role from "e2e-role-grant-victim" via the BFF
+    When "e2e-admin" revokes the "ROLE_MATRIX" role from "e2e-role-grant-victim" via the BFF
     Then the role response reports "revoked" role "ROLE_MATRIX" for "e2e-role-grant-victim"
 
   # A mod carries real moderation power but not ADMIN — the sibling-not-superset
   # rule (mirrors access-suspension.feature's own mod-DENY scenario). The path
   # (role + user) is bean-valid so the 403 can only be the authz verdict.
   Scenario: a mod's role-grant POST is rejected outright — 403 only
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/roles/ROLE_MATRIX/e2e-deny-probe" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/roles/ROLE_MATRIX/e2e-deny-probe" with body:
       """
       {}
       """

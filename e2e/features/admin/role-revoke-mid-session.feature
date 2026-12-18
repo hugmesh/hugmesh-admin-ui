@@ -11,17 +11,17 @@
 Feature: Mid-session admin role revoke cuts the live victim off
 
   Scenario: revoking a live admin's role cuts their open session, and re-granting restores it
-    Given "superadmin" is logged in in their own context
-    And "admin-domain-a" is logged in in their own context
+    Given "e2e-superadmin" is logged in in their own context
+    And "e2e-admin" is logged in in their own context
     # ── the victim's live session really has admin access ──
-    When "admin-domain-a" GETs "/bff/admin/allowlist"
+    When "e2e-admin" GETs "/bff/admin/allowlist"
     Then the response status is 200
     # ── superadmin revokes ROLE_ADMIN from the REAL victim (server body oracle) ──
-    When "superadmin" revokes the "ROLE_ADMIN" role from the live victim "admin-domain-a" via the BFF
-    Then the role response reports "revoked" role "ROLE_ADMIN" for "admin-domain-a"
+    When "e2e-superadmin" revokes the "ROLE_ADMIN" role from the live victim "e2e-admin" via the BFF
+    Then the role response reports "revoked" role "ROLE_ADMIN" for "e2e-admin"
     # ── the SAME open session's next admin read is now denied (custody JWT revoked) ──
-    When "admin-domain-a" GETs "/bff/admin/allowlist"
-    Then "admin-domain-a"'s live admin read is cut by the revocation
+    When "e2e-admin" GETs "/bff/admin/allowlist"
+    Then "e2e-admin"'s live admin read is cut by the revocation
     # ── re-grant restores the seed (a fresh token would pick admin back up) ──
-    When "superadmin" re-grants the "ROLE_ADMIN" role to the live victim "admin-domain-a" via the BFF
-    Then the role response reports "granted" role "ROLE_ADMIN" for "admin-domain-a"
+    When "e2e-superadmin" re-grants the "ROLE_ADMIN" role to the live victim "e2e-admin" via the BFF
+    Then the role response reports "granted" role "ROLE_ADMIN" for "e2e-admin"

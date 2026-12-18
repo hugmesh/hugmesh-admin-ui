@@ -22,27 +22,27 @@ Feature: Cross-domain isolation — domain admins cannot reach each other's reso
   # stays readable, untouched, by its owner. Real logins (not seeded sessions)
   # because the BFF calls need each caller's own HttpOnly bff_ cookie.
   Scenario: domain-B admin cannot read domain-A's announcement via the BFF (404-invisible)
-    Given "admin-domain-a" is logged in in their own context
-    And "admin-domain-b" is logged in in their own context
-    When "admin-domain-a" creates an announcement titled "Domain A isolation probe" via the BFF
-    And "admin-domain-b" attempts to read the announcement titled "Domain A isolation probe" via the BFF
+    Given "e2e-admin" is logged in in their own context
+    And "e2e-tenant2-admin" is logged in in their own context
+    When "e2e-admin" creates an announcement titled "Domain A isolation probe" via the BFF
+    And "e2e-tenant2-admin" attempts to read the announcement titled "Domain A isolation probe" via the BFF
     Then the response status is 404
-    And "admin-domain-a" still reads the announcement titled "Domain A isolation probe" via the BFF
+    And "e2e-admin" still reads the announcement titled "Domain A isolation probe" via the BFF
 
   Scenario: domain-A admin cannot reach any superadmin-only console (DENY)
-    Given "admin-domain-a" has a seeded session in their own context
-    And "admin-domain-b" has a seeded session in their own context
-    When "admin-domain-a" navigates to "/device-licenses"
-    Then "admin-domain-a" is shown the denied notice
-    And "admin-domain-b" does not see the "device-licenses-view" console
+    Given "e2e-admin" has a seeded session in their own context
+    And "e2e-tenant2-admin" has a seeded session in their own context
+    When "e2e-admin" navigates to "/device-licenses"
+    Then "e2e-admin" is shown the denied notice
+    And "e2e-tenant2-admin" does not see the "device-licenses-view" console
 
   Scenario: each domain admin reaches only their own admin shell (parallel ALLOW)
-    Given "admin-domain-a" has a seeded session in their own context
-    And "admin-domain-b" has a seeded session in their own context
-    When "admin-domain-a" navigates to "/"
-    And "admin-domain-b" navigates to "/"
-    Then "admin-domain-a" sees the "admin-view" console
-    And "admin-domain-b" sees the "admin-view" console
+    Given "e2e-admin" has a seeded session in their own context
+    And "e2e-tenant2-admin" has a seeded session in their own context
+    When "e2e-admin" navigates to "/"
+    And "e2e-tenant2-admin" navigates to "/"
+    Then "e2e-admin" sees the "admin-view" console
+    And "e2e-tenant2-admin" sees the "admin-view" console
 
   Scenario: an unauthenticated client is rejected by the BFF superadmin surface (401)
     Given a clean session
@@ -54,14 +54,14 @@ Feature: Cross-domain isolation — domain admins cannot reach each other's reso
   # only its own. Victim-creates-first both ways: each admin creates a REAL row
   # in their own brand, then all three read their own scoped list.
   Scenario: a superadmin reads both brands' resources where each domain admin sees only its own (ALLOW)
-    Given "admin-domain-a" is logged in in their own context
-    And "admin-domain-b" is logged in in their own context
-    And "superadmin" is logged in in their own context
-    When "admin-domain-a" creates an announcement titled "Domain A bulletin" via the BFF
-    And "admin-domain-b" creates an announcement titled "Domain B bulletin" via the BFF
-    Then the announcement "Domain A bulletin" appears in "superadmin"'s announcements list within 15 seconds
-    And the announcement "Domain B bulletin" appears in "superadmin"'s announcements list within 15 seconds
-    And "admin-domain-a"'s announcements list contains "Domain A bulletin"
-    And "admin-domain-a"'s announcements list does not contain "Domain B bulletin"
-    And "admin-domain-b"'s announcements list contains "Domain B bulletin"
-    And "admin-domain-b"'s announcements list does not contain "Domain A bulletin"
+    Given "e2e-admin" is logged in in their own context
+    And "e2e-tenant2-admin" is logged in in their own context
+    And "e2e-superadmin" is logged in in their own context
+    When "e2e-admin" creates an announcement titled "Domain A bulletin" via the BFF
+    And "e2e-tenant2-admin" creates an announcement titled "Domain B bulletin" via the BFF
+    Then the announcement "Domain A bulletin" appears in "e2e-superadmin"'s announcements list within 15 seconds
+    And the announcement "Domain B bulletin" appears in "e2e-superadmin"'s announcements list within 15 seconds
+    And "e2e-admin"'s announcements list contains "Domain A bulletin"
+    And "e2e-admin"'s announcements list does not contain "Domain B bulletin"
+    And "e2e-tenant2-admin"'s announcements list contains "Domain B bulletin"
+    And "e2e-tenant2-admin"'s announcements list does not contain "Domain A bulletin"

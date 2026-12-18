@@ -20,35 +20,35 @@ Feature: Domain-capability gate — superadmin grants, domain admin enables, oth
 
   @offline
   Scenario: an ungranted domain admin sees the enable toggle disabled with the ask-a-superadmin hint (offline)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/domain-capabilities"
-    Then "admin-domain-a" sees the "domain-capabilities-view" console
-    And "admin-domain-a" sees their own domain is not yet granted the capability
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/domain-capabilities"
+    Then "e2e-admin" sees the "domain-capabilities-view" console
+    And "e2e-admin" sees their own domain is not yet granted the capability
 
   @cluster
   Scenario: the full grant -> enable chain, and neither the wrong domain nor the wrong role can act
-    Given "superadmin" is logged in in their own context
-    And "admin-domain-a" is logged in in their own context
-    And "admin-domain-b" is logged in in their own context
-    When "superadmin" navigates to "/admin/domain-capabilities"
-    Then "superadmin" sees the "domain-capabilities-view" console
-    When "admin-domain-a" navigates to "/admin/domain-capabilities"
-    Then "admin-domain-a" sees the "domain-capabilities-view" console
-    And "admin-domain-a" sees their own domain is not yet granted the capability
+    Given "e2e-superadmin" is logged in in their own context
+    And "e2e-admin" is logged in in their own context
+    And "e2e-tenant2-admin" is logged in in their own context
+    When "e2e-superadmin" navigates to "/admin/domain-capabilities"
+    Then "e2e-superadmin" sees the "domain-capabilities-view" console
+    When "e2e-admin" navigates to "/admin/domain-capabilities"
+    Then "e2e-admin" sees the "domain-capabilities-view" console
+    And "e2e-admin" sees their own domain is not yet granted the capability
     # ── SUPERADMIN grants domain-a (the first key) ──
-    When "superadmin" grants the mesh-devices capability to domain "domain-a" through the console
-    Then "superadmin" sees domain "domain-a" granted in the capabilities table
+    When "e2e-superadmin" grants the mesh-devices capability to domain "domain-a" through the console
+    Then "e2e-superadmin" sees domain "domain-a" granted in the capabilities table
     # ── the grant is visible to domain-a's admin, who supplies the SECOND key ──
-    When "admin-domain-a" navigates to "/admin/domain-capabilities"
-    Then "admin-domain-a" sees their own domain is now granted the capability
-    When "admin-domain-a" enables the capability for their own domain
-    Then "admin-domain-a" sees the capability enabled for their own domain
+    When "e2e-admin" navigates to "/admin/domain-capabilities"
+    Then "e2e-admin" sees their own domain is now granted the capability
+    When "e2e-admin" enables the capability for their own domain
+    Then "e2e-admin" sees the capability enabled for their own domain
     # ── domain-B's admin cannot ENABLE domain-A's capability (own-domain only → 403) ──
-    When "admin-domain-b" attempts to enable the capability for domain "domain-a" via the BFF
+    When "e2e-tenant2-admin" attempts to enable the capability for domain "domain-a" via the BFF
     Then the response status is 403
     # ── no ADMIN may GRANT at all — that key is SUPERADMIN-only (→ 403) ──
-    When "admin-domain-b" attempts to grant the capability to domain "domain-a" via the BFF
+    When "e2e-tenant2-admin" attempts to grant the capability to domain "domain-a" via the BFF
     Then the response status is 403
     # ── the platform-wide kill switch is the superadmin's global override ──
-    When "superadmin" turns the platform-wide kill switch off through the console
-    Then "superadmin" sees the platform-wide kill switch off
+    When "e2e-superadmin" turns the platform-wide kill switch off through the console
+    Then "e2e-superadmin" sees the platform-wide kill switch off

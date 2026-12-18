@@ -43,18 +43,18 @@ Feature: Per-role route matrix — every admin route, every persona, ALLOW or re
   So every persona's reach is exactly the guard chain, route by route
 
   Scenario Outline: <route> — superadmin <superadmin outcome>; admin <admin outcome>; mod, plain user and signed-out refused
-    Given "superadmin" has a seeded session in their own context
-    And "admin-domain-a" has a seeded session in their own context
-    And "mod-user" has a seeded session in their own context
-    And "plain-user" has a seeded session in their own context
-    When "superadmin" navigates to "<route>"
-    And "admin-domain-a" navigates to "<route>"
-    And "mod-user" navigates to "<route>"
-    And "plain-user" navigates to "<route>"
-    Then "superadmin" <superadmin outcome>
-    And "admin-domain-a" <admin outcome>
-    And "mod-user" is shown the denied notice
-    And "plain-user" is shown the denied notice
+    Given "e2e-superadmin" has a seeded session in their own context
+    And "e2e-admin" has a seeded session in their own context
+    And "e2e-mod" has a seeded session in their own context
+    And "e2e-user" has a seeded session in their own context
+    When "e2e-superadmin" navigates to "<route>"
+    And "e2e-admin" navigates to "<route>"
+    And "e2e-mod" navigates to "<route>"
+    And "e2e-user" navigates to "<route>"
+    Then "e2e-superadmin" <superadmin outcome>
+    And "e2e-admin" <admin outcome>
+    And "e2e-mod" is shown the denied notice
+    And "e2e-user" is shown the denied notice
     When a signed-out visitor opens "<route>"
     Then the signed-out visitor is redirected to the login page
 
@@ -114,12 +114,12 @@ Feature: Per-role route matrix — every admin route, every persona, ALLOW or re
   # The logs and terminal sub-routes sit behind the SAME guard, so all three are
   # enumerated.
   Scenario Outline: the hidden workload console route <route> fast-fails every non-admin persona
-    Given "mod-user" has a seeded session in their own context
-    And "plain-user" has a seeded session in their own context
-    When "mod-user" navigates to "<route>"
-    And "plain-user" navigates to "<route>"
-    Then "mod-user" is shown the denied notice
-    And "plain-user" is shown the denied notice
+    Given "e2e-mod" has a seeded session in their own context
+    And "e2e-user" has a seeded session in their own context
+    When "e2e-mod" navigates to "<route>"
+    And "e2e-user" navigates to "<route>"
+    Then "e2e-mod" is shown the denied notice
+    And "e2e-user" is shown the denied notice
     When a signed-out visitor opens "<route>"
     Then the signed-out visitor is redirected to the login page
 

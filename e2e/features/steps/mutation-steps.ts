@@ -246,7 +246,7 @@ Then(
   },
 );
 
-// ── Games-services — UI create (the games-admin ALLOW write) ────────────────
+// ── Games-services — UI create (the e2e-games-services-admin ALLOW write) ────────────────
 
 When('{string} selects the first offered game server', async ({ user }, username: string) => {
   const page = pageOf(user(username).username);

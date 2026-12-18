@@ -14,17 +14,17 @@ Feature: A domain admin operating over their own domain
   So I can administer my brand without superadmin involvement
 
   Scenario: a domain admin opens their admin allowlist console (ALLOW)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/"
-    Then "admin-domain-a" sees the "admin-view" console
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/"
+    Then "e2e-admin" sees the "admin-view" console
 
   Scenario: a domain admin reads their own domain OIDC provider-roles (BFF 200)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" GETs "/bff/admin/oidc-provider-roles"
+    Given "e2e-admin" is logged in
+    When "e2e-admin" GETs "/bff/admin/oidc-provider-roles"
     Then the response status is 200
 
   Scenario: a games-services admin creates within their own domain (control enabled)
-    Given "games-admin" has a seeded session
-    When "games-admin" navigates to "/games-services"
-    Then "games-admin" sees the "games-services-view" console
-    And "games-admin" sees the "gs-create" control enabled
+    Given "e2e-games-services-admin" has a seeded session
+    When "e2e-games-services-admin" navigates to "/games-services"
+    Then "e2e-games-services-admin" sees the "games-services-view" console
+    And "e2e-games-services-admin" sees the "gs-create" control enabled

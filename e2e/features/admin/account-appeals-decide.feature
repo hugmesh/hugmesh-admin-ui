@@ -26,14 +26,14 @@
 #   - ALLOW (deny): the sibling case — a real PENDING appeal is denied through the
 #     console, and the assertion proves the underlying suspension is STILL active
 #     (deny must never restore access).
-#   - SUPERADMIN cross-domain: admin-domain-b bans + appeals against ITS OWN account
+#   - SUPERADMIN cross-domain: e2e-tenant2-admin bans + appeals against ITS OWN account
 #     (domain-b); superadmin — who carries no domain-b affiliation — decides it
 #     through the console, proving the unscoped SUPERADMIN reach this surface
 #     documents (PrincipalDomain#superadmin), not merely an own-domain admin path.
 #   - DENY (MOD): the design deliberately excludes MOD (AccountAppealAdminController's
 #     own javadoc: MOD cannot ban/unban an account, so it has no business approving an
-#     appeal against one). mod-user genuinely holds ROLE_MOD — not a no-role probe —
-#     and attacks a REAL pending id a real appellant (plain-user) just created; the
+#     appeal against one). e2e-mod genuinely holds ROLE_MOD — not a no-role probe —
+#     and attacks a REAL pending id a real appellant (e2e-user) just created; the
 #     assertion is the REAL BFF response code (never inferred from the console simply
 #     not rendering the route, which would only prove the UI hides it, not that the
 #     server enforces it) AND the appeal is re-read afterwards to prove the attempt
@@ -44,44 +44,44 @@
 Feature: Account-ban Appeals console — real approve/deny writes, ADMIN/SUPERADMIN only
 
   Scenario: an admin approves a real pending account-ban appeal — access is restored (ALLOW)
-    Given "mod-user" is logged in in their own context
-    And "admin-domain-a" is logged in in their own context
-    When "mod-user" submits an account-ban appeal via the BFF
-    And "admin-domain-a" bans "mod-user"'s account permanently via the BFF
-    And "admin-domain-a" navigates to "/account-appeals"
-    Then "admin-domain-a" sees the "account-appeals-view" console
-    When "admin-domain-a" approves the pending appeal from "mod-user" through the console
-    Then "admin-domain-a" sees the appeal from "mod-user" decided as "APPROVED"
-    And "admin-domain-a" no longer sees an active PROFILE suspension for "mod-user" via the BFF
+    Given "e2e-mod" is logged in in their own context
+    And "e2e-admin" is logged in in their own context
+    When "e2e-mod" submits an account-ban appeal via the BFF
+    And "e2e-admin" bans "e2e-mod"'s account permanently via the BFF
+    And "e2e-admin" navigates to "/account-appeals"
+    Then "e2e-admin" sees the "account-appeals-view" console
+    When "e2e-admin" approves the pending appeal from "e2e-mod" through the console
+    Then "e2e-admin" sees the appeal from "e2e-mod" decided as "APPROVED"
+    And "e2e-admin" no longer sees an active PROFILE suspension for "e2e-mod" via the BFF
 
   Scenario: an admin denies a real pending account-ban appeal — access stays restricted (ALLOW, deny leg)
-    Given "mod-user" is logged in in their own context
-    And "admin-domain-a" is logged in in their own context
-    When "mod-user" submits an account-ban appeal via the BFF
-    And "admin-domain-a" bans "mod-user"'s account permanently via the BFF
-    And "admin-domain-a" navigates to "/account-appeals"
-    When "admin-domain-a" denies the pending appeal from "mod-user" through the console
-    Then "admin-domain-a" sees the appeal from "mod-user" decided as "DENIED"
-    And "admin-domain-a" still sees an active PROFILE suspension for "mod-user" via the BFF
+    Given "e2e-mod" is logged in in their own context
+    And "e2e-admin" is logged in in their own context
+    When "e2e-mod" submits an account-ban appeal via the BFF
+    And "e2e-admin" bans "e2e-mod"'s account permanently via the BFF
+    And "e2e-admin" navigates to "/account-appeals"
+    When "e2e-admin" denies the pending appeal from "e2e-mod" through the console
+    Then "e2e-admin" sees the appeal from "e2e-mod" decided as "DENIED"
+    And "e2e-admin" still sees an active PROFILE suspension for "e2e-mod" via the BFF
 
   Scenario: a superadmin approves another brand's account-ban appeal — cross-domain reach (ALLOW)
-    Given "admin-domain-b" is logged in in their own context
-    And "superadmin" is logged in in their own context
-    When "admin-domain-b" submits an account-ban appeal via the BFF
-    And "admin-domain-b" bans "admin-domain-b"'s account permanently via the BFF
-    And "superadmin" navigates to "/account-appeals"
-    Then "superadmin" sees the "account-appeals-view" console
-    When "superadmin" approves the pending appeal from "admin-domain-b" through the console
-    Then "superadmin" sees the appeal from "admin-domain-b" decided as "APPROVED"
-    And "superadmin" no longer sees an active PROFILE suspension for "admin-domain-b" via the BFF
+    Given "e2e-tenant2-admin" is logged in in their own context
+    And "e2e-superadmin" is logged in in their own context
+    When "e2e-tenant2-admin" submits an account-ban appeal via the BFF
+    And "e2e-tenant2-admin" bans "e2e-tenant2-admin"'s account permanently via the BFF
+    And "e2e-superadmin" navigates to "/account-appeals"
+    Then "e2e-superadmin" sees the "account-appeals-view" console
+    When "e2e-superadmin" approves the pending appeal from "e2e-tenant2-admin" through the console
+    Then "e2e-superadmin" sees the appeal from "e2e-tenant2-admin" decided as "APPROVED"
+    And "e2e-superadmin" no longer sees an active PROFILE suspension for "e2e-tenant2-admin" via the BFF
 
   # MOD is deliberately excluded from this decide surface — proven at the BFF, not the
   # UI (a route-guard DENY only proves the console is hidden, not that the server
   # would reject the call if reached another way).
   Scenario: a mod cannot decide an account-ban appeal — the 403 is real, not UI-hidden (DENY)
-    Given "plain-user" is logged in in their own context
-    And "mod-user" is logged in in their own context
-    When "plain-user" submits an account-ban appeal via the BFF
-    And "mod-user" attempts to decide the appeal from "plain-user" via the BFF
+    Given "e2e-user" is logged in in their own context
+    And "e2e-mod" is logged in in their own context
+    When "e2e-user" submits an account-ban appeal via the BFF
+    And "e2e-mod" attempts to decide the appeal from "e2e-user" via the BFF
     Then the response status is 403
-    And "plain-user" still has a pending account-ban appeal via the BFF
+    And "e2e-user" still has a pending account-ban appeal via the BFF

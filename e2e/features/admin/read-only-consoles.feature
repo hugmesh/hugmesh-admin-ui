@@ -26,37 +26,37 @@ Feature: Read-only & infra-gated consoles — honest offline render, empty + deg
 
   @offline
   Scenario: the Usage dashboard renders default figures with no backend
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/usage"
-    Then "admin-domain-a" sees the "usage-view" console
-    And "admin-domain-a" sees the usage dashboard with default figures
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/usage"
+    Then "e2e-admin" sees the "usage-view" console
+    And "e2e-admin" sees the usage dashboard with default figures
 
   @offline
   Scenario: the ISO downloads console shows its empty state with no backend
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/isos"
-    Then "admin-domain-a" sees the "iso-view" console
-    And "admin-domain-a" sees the ISO downloads empty state
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/isos"
+    Then "e2e-admin" sees the "iso-view" console
+    And "e2e-admin" sees the ISO downloads empty state
 
   @offline
   Scenario: the ArgoCD console degrades behind the capability gate when ArgoCD is absent
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/argocd"
-    Then "admin-domain-a" sees the "argocd-view" console
-    And "admin-domain-a" sees the "argocd" capability-gate notice
-    And the "argocd-app-grid" action is not rendered for "admin-domain-a"
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/argocd"
+    Then "e2e-admin" sees the "argocd-view" console
+    And "e2e-admin" sees the "argocd" capability-gate notice
+    And the "argocd-app-grid" action is not rendered for "e2e-admin"
 
   @offline
   Scenario: the Backup console degrades behind the capability gate when Velero is absent
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/backup"
-    Then "admin-domain-a" sees the "backup-view" console
-    And "admin-domain-a" sees the "velero" capability-gate notice
-    And the "backup-start" action is not rendered for "admin-domain-a"
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/backup"
+    Then "e2e-admin" sees the "backup-view" console
+    And "e2e-admin" sees the "velero" capability-gate notice
+    And the "backup-start" action is not rendered for "e2e-admin"
 
   @offline
   Scenario: the Recovery console shows its empty state with no restorable backups
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/recovery"
-    Then "admin-domain-a" sees the "recovery-view" console
-    And "admin-domain-a" sees the recovery empty state
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/recovery"
+    Then "e2e-admin" sees the "recovery-view" console
+    And "e2e-admin" sees the recovery empty state

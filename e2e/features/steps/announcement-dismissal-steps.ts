@@ -88,11 +88,11 @@ When(
 Then('the announcement titled {string} is stored with dismissal allowed', async ({ user }, title: string) => {
   // The observer here is always the creating superadmin (only one actor in this
   // authoring-leg scenario); resolve their page via the announcements map's context.
-  const username = 'superadmin';
+  const username = 'e2e-superadmin';
   expect(await storedDismissible(user(username).username, title)).toBe(true);
 });
 
 Then('the announcement titled {string} is stored with dismissal disabled', async ({ user }, title: string) => {
-  const username = 'superadmin';
+  const username = 'e2e-superadmin';
   expect(await storedDismissible(user(username).username, title)).toBe(false);
 });

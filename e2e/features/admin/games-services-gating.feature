@@ -16,23 +16,23 @@ Feature: Games-services console — guard ALLOW for both roles, create gated to 
   So a mod-delegated runner cannot create new server instances
 
   Scenario: a games-services admin sees the create action enabled (ALLOW)
-    Given "games-admin" has a seeded session
-    When "games-admin" navigates to "/games-services"
-    Then "games-admin" sees the "games-services-view" console
-    And "games-admin" sees the "gs-create" control enabled
+    Given "e2e-games-services-admin" has a seeded session
+    When "e2e-games-services-admin" navigates to "/games-services"
+    Then "e2e-games-services-admin" sees the "games-services-view" console
+    And "e2e-games-services-admin" sees the "gs-create" control enabled
 
   Scenario: a games-services runner sees the console but create is disabled with helptext (DENY-restricted)
-    Given "games-runner" has a seeded session
-    When "games-runner" navigates to "/games-services"
-    Then "games-runner" sees the "games-services-view" console
-    And "games-runner" sees the "gs-create" control disabled
-    And "games-runner" sees the "gs-slug" control disabled
-    And "games-runner" sees help text "gs-runner-help"
+    Given "e2e-games-services-runner" has a seeded session
+    When "e2e-games-services-runner" navigates to "/games-services"
+    Then "e2e-games-services-runner" sees the "games-services-view" console
+    And "e2e-games-services-runner" sees the "gs-create" control disabled
+    And "e2e-games-services-runner" sees the "gs-slug" control disabled
+    And "e2e-games-services-runner" sees help text "gs-runner-help"
 
   Scenario: a plain user is bounced from the games-services console (DENY)
-    Given "plain-user" has a seeded session
-    When "plain-user" navigates to "/games-services"
-    Then "plain-user" is shown the denied notice
+    Given "e2e-user" has a seeded session
+    When "e2e-user" navigates to "/games-services"
+    Then "e2e-user" is shown the denied notice
 
   # ── The OTHER games surface: the SUPERADMIN-only GLOBAL catalog + per-domain
   # offers at /bff/superadmin/games-services/** (admin-bff
@@ -50,44 +50,44 @@ Feature: Games-services console — guard ALLOW for both roles, create gated to 
   # the public door today, a plain admin is refused one layer in, and only the D8
   # privileged MFA floor (APP_MFA_ENFORCE_PRIVILEGED_FLOOR, default off) will bind
   # a superadmin on this row once flipped. The STATUS is the same 403 for admin,
-  # games-admin, mod and user; the layer differs (X-Route-Denied present only on
+  # e2e-games-services-admin, mod and user; the layer differs (X-Route-Denied present only on
   # the gateway refusal), which this suite does not pin. Re-pin the superadmin row
   # when the floor flag flips: it becomes a step-up 403, not a 200.
 
   @issue:generator-347
   Scenario: a superadmin reads the global games catalog at the public door — 200
-    Given "superadmin" is logged in
-    When "superadmin" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 200
 
   @issue:generator-347
   Scenario: a games-services admin is refused the global games catalog (per-domain operator, not global curator) — 403
-    Given "games-admin" is logged in
-    When "games-admin" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-games-services-admin" is logged in
+    When "e2e-games-services-admin" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 403
 
   @issue:generator-347
   Scenario: a domain admin is refused the global games catalog — 403
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-admin" is logged in
+    When "e2e-admin" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 403
 
   @issue:generator-347
   Scenario: a games-services runner is refused the global games catalog — 403
-    Given "games-runner" is logged in
-    When "games-runner" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-games-services-runner" is logged in
+    When "e2e-games-services-runner" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 403
 
   @issue:generator-347
   Scenario: a mod is refused the global games catalog — 403
-    Given "mod-user" is logged in
-    When "mod-user" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-mod" is logged in
+    When "e2e-mod" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 403
 
   @issue:generator-347
   Scenario: a plain user is refused the global games catalog — 403
-    Given "plain-user" is logged in
-    When "plain-user" GETs "/bff/superadmin/games-services/catalog"
+    Given "e2e-user" is logged in
+    When "e2e-user" GETs "/bff/superadmin/games-services/catalog"
     Then the response status is 403
 
   @issue:generator-347

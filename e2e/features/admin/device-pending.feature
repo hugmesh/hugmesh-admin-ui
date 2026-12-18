@@ -23,18 +23,18 @@ Feature: Pending-devices pick-list — disabled register with no candidate, supe
 
   @offline
   Scenario: with no enrolled node the register control is disabled (superadmin, no backend)
-    Given "superadmin" has a seeded session
-    When "superadmin" navigates to "/device-pending"
-    Then "superadmin" sees the "device-pending-view" console
-    And "superadmin" sees the register control disabled with no assignable node
+    Given "e2e-superadmin" has a seeded session
+    When "e2e-superadmin" navigates to "/device-pending"
+    Then "e2e-superadmin" sees the "device-pending-view" console
+    And "e2e-superadmin" sees the register control disabled with no assignable node
 
   # A domain admin holds ROLE_ADMIN but not ROLE_SUPERADMIN — the register endpoint is
   # superadmin-only, so the POST is rejected. Bean-valid body so the 403 is the authz
   # verdict, never a validation 400.
   @cluster
   Scenario: a domain admin's register-from-pending POST is rejected outright — 403 only (DENY)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" POSTs to "/bff/admin/device-licenses/register" with body:
+    Given "e2e-admin" is logged in
+    When "e2e-admin" POSTs to "/bff/admin/device-licenses/register" with body:
       """
       {"machineKeyFp":"e2e-deny-probe-fp","hostname":"e2e-deny-probe","ownerType":"ADMIN","imageType":"mesh-extension","physicalOwner":"e2e@example.test","domain":"domain-a","meshId":"e2e-mesh"}
       """

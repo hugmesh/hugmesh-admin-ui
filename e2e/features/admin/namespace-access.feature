@@ -5,18 +5,18 @@
 # a domain-scoped caller).
 #
 # Honesty rules in force here:
-#   - The ALLOW write is REAL: admin-domain-a drives the actual console form and the
+#   - The ALLOW write is REAL: e2e-admin drives the actual console form and the
 #     assertion is the SAME evidence the operator sees — the granted user's row rendered
 #     in the grants list from the server's response.
 #   - The role DENY is a REAL POST with a bean-valid body (a valid namespace from
 #     AccountStore.NAMESPACES, so a 400 can never shadow the authz verdict) → 403 only.
-#     mod-user genuinely holds ROLE_MOD (a sibling role with real moderation power, not a
+#     e2e-mod genuinely holds ROLE_MOD (a sibling role with real moderation power, not a
 #     no-role probe) and is still denied — admin-only means admin-only.
-#   - The cross-domain isolation DENY follows victim-creates-first: admin-domain-a (the
-#     victim/creator) grants a REAL, server-issued row via the BFF; admin-domain-b then
+#   - The cross-domain isolation DENY follows victim-creates-first: e2e-admin (the
+#     victim/creator) grants a REAL, server-issued row via the BFF; e2e-tenant2-admin then
 #     reads its OWN domain-scoped grants list and must NOT see that row (the admin-bff
 #     domain-scopes the read, not merely obscures it in the UI) — and the row is confirmed
-#     still visible to its owner, admin-domain-a, so this is a scoping proof, not a
+#     still visible to its owner, e2e-admin, so this is a scoping proof, not a
 #     "vanished data" false negative.
 #
 # @cluster — ships dark; config filters `not @cluster` so no live stack is needed.
@@ -24,23 +24,23 @@
 Feature: Namespace Access console — real grant writes, admin-only, domain-scoped
 
   Scenario: a domain admin grants a user access to a namespace through the console (ALLOW)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" navigates to "/namespaces"
-    Then "admin-domain-a" sees the "ns-view" console
-    When "admin-domain-a" grants namespace access to a user through the console
-    Then the granted user appears in "admin-domain-a"'s namespace grants list
+    Given "e2e-admin" is logged in
+    When "e2e-admin" navigates to "/namespaces"
+    Then "e2e-admin" sees the "ns-view" console
+    When "e2e-admin" grants namespace access to a user through the console
+    Then the granted user appears in "e2e-admin"'s namespace grants list
 
   Scenario: a mod cannot grant namespace access — admin-only (DENY)
-    Given "mod-user" is logged in
-    When "mod-user" POSTs to "/bff/admin/namespace-access" with body:
+    Given "e2e-mod" is logged in
+    When "e2e-mod" POSTs to "/bff/admin/namespace-access" with body:
       """
       {"user":"e2e-deny-probe-ns@example.test","namespace":"observability"}
       """
     Then the response status is 403
 
   Scenario: a cross-domain admin's namespace grants list does not include another brand's grant (victim-creates-first)
-    Given "admin-domain-a" is logged in in their own context
-    And "admin-domain-b" is logged in in their own context
-    When "admin-domain-a" grants namespace access to a user via the BFF
-    Then the granted user does not appear in "admin-domain-b"'s namespace grants list (via the BFF)
-    And the granted user appears in "admin-domain-a"'s namespace grants list (via the BFF)
+    Given "e2e-admin" is logged in in their own context
+    And "e2e-tenant2-admin" is logged in in their own context
+    When "e2e-admin" grants namespace access to a user via the BFF
+    Then the granted user does not appear in "e2e-tenant2-admin"'s namespace grants list (via the BFF)
+    And the granted user appears in "e2e-admin"'s namespace grants list (via the BFF)

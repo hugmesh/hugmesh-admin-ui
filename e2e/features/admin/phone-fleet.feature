@@ -25,35 +25,35 @@
 Feature: Phone fleet console — superadmin-only read-only MDM phone registry
 
   Scenario: a superadmin reaches the Phone fleet console (ALLOW)
-    Given "superadmin" has a seeded session
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
+    Given "e2e-superadmin" has a seeded session
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
 
   Scenario: the fleet table mirrors the live phone-devices read (ingested phones render)
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
-    And the phone fleet list mirrors the live phone-devices read for "superadmin"
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
+    And the phone fleet list mirrors the live phone-devices read for "e2e-superadmin"
 
   Scenario: the Phone fleet menu item is superadmin-only (surfaced vs hidden)
-    Given "superadmin" has a seeded session in their own context
-    And "admin-domain-a" has a seeded session in their own context
-    When "superadmin" navigates to "/admin"
-    And "admin-domain-a" navigates to "/admin"
-    Then "superadmin" sees the "phone-fleet" menu item
-    And "admin-domain-a" does not see the "phone-fleet" menu item
+    Given "e2e-superadmin" has a seeded session in their own context
+    And "e2e-admin" has a seeded session in their own context
+    When "e2e-superadmin" navigates to "/admin"
+    And "e2e-admin" navigates to "/admin"
+    Then "e2e-superadmin" sees the "phone-fleet" menu item
+    And "e2e-admin" does not see the "phone-fleet" menu item
 
   Scenario: a domain admin is bounced from the Phone fleet console (DENY)
-    Given "admin-domain-a" has a seeded session
-    When "admin-domain-a" navigates to "/admin/phone-fleet"
-    Then "admin-domain-a" is shown the denied notice
+    Given "e2e-admin" has a seeded session
+    When "e2e-admin" navigates to "/admin/phone-fleet"
+    Then "e2e-admin" is shown the denied notice
 
   # A domain admin genuinely holds ROLE_ADMIN — this is not a no-role probe — yet the
   # phone-devices read is hasRole('SUPERADMIN') only, so even the LIST is rejected
   # outright: 403 only, the authz verdict, never a validation 400.
   Scenario: a domain admin's phone-devices read is rejected outright — 403 only (DENY)
-    Given "admin-domain-a" is logged in
-    When "admin-domain-a" GETs "/bff/superadmin/phone-devices"
+    Given "e2e-admin" is logged in
+    When "e2e-admin" GETs "/bff/superadmin/phone-devices"
     Then the response status is 403
 
   # ── Wave-2: co-equal Azure Intune MDM provider surface ──────────────────────
@@ -63,19 +63,19 @@ Feature: Phone fleet console — superadmin-only read-only MDM phone registry
   # unlock-asymmetry note (locked azure only). The picker throws loudly when the seeded fleet has no
   # such device, so a mis-seeded cluster fails the step rather than passing vacuously.
   Scenario: an azure-intune phone renders the Azure Intune chip and its Intune device id
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
-    And "superadmin" sees the "Azure Intune" provider chip and its Intune device id for an azure-reported phone
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
+    And "e2e-superadmin" sees the "Azure Intune" provider chip and its Intune device id for an azure-reported phone
 
   Scenario: a headwind phone renders the Headwind chip with no Intune id and no asymmetry note
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
-    And "superadmin" sees the "Headwind" provider chip and no Intune id for a headwind-reported phone
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
+    And "e2e-superadmin" sees the "Headwind" provider chip and no Intune id for a headwind-reported phone
 
   Scenario: a LOCKED azure-intune phone shows the unlock-asymmetry note
-    Given "superadmin" is logged in
-    When "superadmin" navigates to "/admin/phone-fleet"
-    Then "superadmin" sees the "phone-fleet-view" console
-    And "superadmin" sees the Azure unlock-asymmetry note for a locked azure-intune phone
+    Given "e2e-superadmin" is logged in
+    When "e2e-superadmin" navigates to "/admin/phone-fleet"
+    Then "e2e-superadmin" sees the "phone-fleet-view" console
+    And "e2e-superadmin" sees the Azure unlock-asymmetry note for a locked azure-intune phone

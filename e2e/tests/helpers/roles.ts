@@ -46,38 +46,38 @@ export const SEED_USERS: SeedUser[] = [
   // ── Superadmin — the only role that may reach the additionally-guarded
   //    superadmin-only consoles (device-licenses, device-pending, egress-vpn,
   //    superadmin/domains, superadmin/anubis, the cloud-backups TOTAL tab).
-  { username: 'superadmin', passwordEnv: 'E2E_SUPERADMIN_PASSWORD', provider: 'google', roles: ['superadmin', 'admin'], kind: 'superadmin' },
+  { username: 'e2e-superadmin', passwordEnv: 'E2E_SUPERADMIN_PASSWORD', provider: 'google', roles: ['superadmin', 'admin'], kind: 'superadmin' },
 
-  // ── Domain admins — the multi-tenant keystone. `admin-domain-a` and
-  //    `admin-domain-b` administer DIFFERENT brands; the cross-user isolation
+  // ── Domain admins — the multi-tenant keystone. `e2e-admin` and
+  //    `e2e-tenant2-admin` administer DIFFERENT brands; the cross-user isolation
   //    scenarios assert each is DENIED on the other's domain-scoped resource and
   //    on every superadmin-only console.
-  { username: 'admin-domain-a', passwordEnv: 'E2E_ADMIN_A_PASSWORD', provider: 'google',  roles: ['admin'], kind: 'admin', domain: 'domain-a' },
-  { username: 'admin-domain-b', passwordEnv: 'E2E_ADMIN_B_PASSWORD', provider: 'discord', roles: ['admin'], kind: 'admin', domain: 'domain-b' },
+  { username: 'e2e-admin', passwordEnv: 'E2E_ADMIN_PASSWORD', provider: 'google',  roles: ['admin'], kind: 'admin', domain: 'domain-a' },
+  { username: 'e2e-tenant2-admin', passwordEnv: 'E2E_TENANT2_ADMIN_PASSWORD', provider: 'discord', roles: ['admin'], kind: 'admin', domain: 'domain-b' },
 
   // ── Games app-store derived roles. The ADMIN may create/enable; the RUNNER is
   //    mod-delegated run/stop only and the console greys-out create with the
   //    `gs-runner-help` helptext (the real ALLOW+DENY+helptext surface).
-  { username: 'games-admin',  passwordEnv: 'E2E_GAMES_ADMIN_PASSWORD',  provider: 'google',  roles: ['admin', 'games_services_admin'],  kind: 'games-admin',  domain: 'domain-a' },
-  { username: 'games-runner', passwordEnv: 'E2E_GAMES_RUNNER_PASSWORD', provider: 'discord', roles: ['games_services_runner'],           kind: 'games-runner', domain: 'domain-a' },
+  { username: 'e2e-games-services-admin',  passwordEnv: 'E2E_GAMES_SERVICES_ADMIN_PASSWORD',  provider: 'google',  roles: ['admin', 'games_services_admin'],  kind: 'games-admin',  domain: 'domain-a' },
+  { username: 'e2e-games-services-runner', passwordEnv: 'E2E_GAMES_SERVICES_RUNNER_PASSWORD', provider: 'discord', roles: ['games_services_runner'],           kind: 'games-runner', domain: 'domain-a' },
 
   // ── Fleet owner — a NON-superadmin FLEET_ADMIN (no admin/superadmin role). Reaches the
   //    PUBLIC "My fleet" ({@code /bff/admin/phone-fleet}) owner surface via fleetAdminGuard, but
   //    is DENIED every superadmin-only console (phone-fleet, fleet-entitlements) and the
   //    superadmin phone-devices/fleet-entitlements BFF plane (403). The BFF ALSO gates the
   //    fleet surface on a per-subject entitlement + owner-within-domain wall.
-  { username: 'fleet-owner-a', passwordEnv: 'E2E_FLEET_OWNER_PASSWORD', provider: 'google', roles: ['fleet_admin'], kind: 'fleet-admin', domain: 'domain-a' },
+  { username: 'e2e-fleet', passwordEnv: 'E2E_FLEET_PASSWORD', provider: 'google', roles: ['fleet_admin'], kind: 'fleet-admin', domain: 'domain-a' },
 
   // ── Mod — the SIBLING role, not a subset of admin. A mod carries real
   //    moderation power over their domain (mod-ui / mod-bff) but must be DENIED
   //    every admin console: adminGuard admits only 'admin', so the UI bounces a
   //    mod to /login, and the admin-bff URL gate (/bff/admin/** requires
   //    ROLE_ADMIN|ROLE_SUPERADMIN) answers 403. The sibling-not-superset rule.
-  { username: 'mod-user', passwordEnv: 'E2E_MOD_PASSWORD', provider: 'discord', roles: ['mod'], kind: 'mod', domain: 'domain-a' },
+  { username: 'e2e-mod', passwordEnv: 'E2E_MOD_PASSWORD', provider: 'discord', roles: ['mod'], kind: 'mod', domain: 'domain-a' },
 
   // ── Plain user — no admin role at all; bounced to /login by adminGuard. The
   //    floor of the DENY matrix.
-  { username: 'plain-user', passwordEnv: 'E2E_USER_PASSWORD', provider: 'google', roles: [], kind: 'user' },
+  { username: 'e2e-user', passwordEnv: 'E2E_USER_PASSWORD', provider: 'google', roles: [], kind: 'user' },
 ];
 
 /**

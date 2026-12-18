@@ -13,7 +13,7 @@ with the deepest cross-user and DENY coverage:
 | USER-SITUATIONAL | `features/admin/admin-surfaces.feature` | each admin / superadmin console, guard ALLOW + DENY |
 | USER-SITUATIONAL | `features/admin/games-services-gating.feature` | runner sees the console but create is **disabled + `gs-runner-help`** helptext; admin's create is enabled |
 | USER-SITUATIONAL | `features/admin/route-matrix.feature` | table-driven per-role route matrix: every `admin.routes.ts` route × {superadmin, admin, **mod**, plain user, **signed-out**}, outcomes derived from the actual guards |
-| MUTATION | `features/admin/mutations.feature` | REAL writes: superadmin creates+updates an announcement via the UI; games-admin creates an instance; runner / cross-domain admin POSTs → 403; victim-creates-first cross-tenant PUT/DELETE → 404 (invisible-by-design) with the victim's row untouched |
+| MUTATION | `features/admin/mutations.feature` | REAL writes: superadmin creates+updates an announcement via the UI; e2e-games-services-admin creates an instance; runner / cross-domain admin POSTs → 403; victim-creates-first cross-tenant PUT/DELETE → 404 (invisible-by-design) with the victim's row untouched |
 | MULTIUSER | `features/multitenant/domain-admin.feature` | a domain admin operating over their **own** domain |
 | CROSS-USER | `features/multitenant/cross-domain-isolation.feature` | domain-A admin DENIED on domain-B; admin DENIED on superadmin-only; anonymous → 401; superadmin reads BOTH brands where each admin sees only its own (the DomainScope null predicate) |
 | SECURITY | `features/security/bff-auth-gates.feature` | the admin-bff rejection paths behind the display-only consoles, incl. the mod sibling-not-superset 403s and a REAL runner create-POST → 403 |
@@ -121,7 +121,7 @@ Drop the `@cluster` tag from a feature (or run with an override config that omit
 the `not @cluster` filter), export `E2E_BASE_URL` (default
 `https://host.docker.internal:8443`) and give each seed user a password, then run
 `npm run bdd`. A password resolves in this order: the per-role `E2E_*_PASSWORD`
-variable (`E2E_ADMIN_A_PASSWORD`, `E2E_SUPERADMIN_PASSWORD`, `E2E_MOD_PASSWORD`
+variable (`E2E_ADMIN_PASSWORD`, `E2E_SUPERADMIN_PASSWORD`, `E2E_MOD_PASSWORD`
 and so on), then `E2E_PASSWORD`, then the run-state file `.e2e-credentials` (found
 upward from the working directory, or at `E2E_CREDENTIALS_FILE`) that
 `make stack-seed` in hugmesh-generator writes. There is no literal fallback; an
