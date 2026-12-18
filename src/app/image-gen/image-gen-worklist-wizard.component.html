@@ -75,6 +75,27 @@
                   />
                 </div>
 
+                <div class="field" *ngIf="builds().length">
+                  <label [attr.for]="'wl-build-' + e.key">Build (every catalog combination)</label>
+                  <select
+                    [id]="'wl-build-' + e.key"
+                    [attr.data-build-picker]="e.key"
+                    [ngModel]="buildValue(e)"
+                    (ngModelChange)="pickBuild(e.key, $event)"
+                    [name]="'build-' + e.key"
+                  >
+                    <option value="">— choose a build, or type a role below —</option>
+                    @for (m of buildModes(); track m) {
+                      <optgroup [label]="m + ' (' + buildsOf(m).length + ')'">
+                        @for (b of buildsOf(m); track b.value) {
+                          <option [value]="b.value" [disabled]="!platformBuildable(b.platform)">{{ b.label }}</option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                  <span class="hint">{{ builds().length }} builds in the catalog; those the image worker cannot build yet are greyed.</span>
+                </div>
+
                 <div class="field">
                   <label [attr.for]="'wl-platform-' + e.key">Platform</label>
                   <select

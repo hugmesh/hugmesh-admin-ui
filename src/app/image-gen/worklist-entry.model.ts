@@ -64,6 +64,10 @@ export interface WorklistEntry {
   homeEnabled: boolean;
   // ── item 4: attached domains (domain-name refs) ──
   attachedDomains: string[];
+  /** Per-image axes the catalog offers for the role (board / desktop / flavor); '' = the default. */
+  board: string;
+  desktop: string;
+  flavor: string;
   // ── item 9: package atoms (space-separated); fed inline OR from the catalog modal ──
   packagesAdd: string;
   packagesDrop: string;
@@ -194,6 +198,9 @@ export function newEntry(over: Partial<WorklistEntry> = {}): WorklistEntry {
     attachedDomains: [],
     packagesAdd: '',
     packagesDrop: '',
+    board: '',
+    desktop: '',
+    flavor: '',
     options: [],
     ...over,
   };
@@ -242,6 +249,9 @@ export function entryWireId(e: WorklistEntry): string {
  */
 export function entryContentSpec(e: WorklistEntry): Record<string, unknown> {
   const spec: Record<string, unknown> = { role: e.role, platform: e.platform };
+  if (e.board) spec['board'] = e.board;
+  if (e.desktop) spec['desktop'] = e.desktop;
+  if (e.flavor) spec['flavor'] = e.flavor;
   if (e.encryptRoot !== 'default') spec['encrypt_root'] = e.encryptRoot;
   // Tor onion NODE service (x86 node only) → the x86-only tor_onion_service ImageConfig field,
   // which the generator's to_cli_args() folds into the builder's additive --with-tor. Gated so a
@@ -279,6 +289,9 @@ export function applySelection(e: WorklistEntry, sel: WorklistEntrySelection): W
     imageClass: sel.imageClass,
     packagesAdd: sel.packagesAdd ?? e.packagesAdd,
     packagesDrop: sel.packagesDrop ?? e.packagesDrop,
+    board: sel.board ?? '',
+    desktop: sel.desktop ?? '',
+    flavor: sel.flavor ?? '',
     options: sel.options ?? e.options,
   };
 }
@@ -332,4 +345,51 @@ export function buildWorklistEnvelope(
     entries: specs,
     maxConcurrent,
   };
+}
+
+/** One buildable combination from the image catalog: a mode x role x platform x board x desktop x flavor. */
+export interface BuildChoice {
+  /** Stable option value. */
+  value: string;
+  mode: string;
+  role: string;
+  roleLabel: string;
+  platform: string;
+  imageClass: ImageClass;
+  board: string;
+  desktop: string;
+  flavor: string;
+  label: string;
+}
+
+/**
+ * EVERY build the catalog describes, one choice each: for each mode, role and platform, the cartesian
+ * product of the platform's axes (board, desktop, flavor). This is the complete list a person can
+ * pick from, so a build is never reachable only by typing a role name.
+ */
+export function enumerateBuilds(roles: Record<string, ReadonlyArray<{
+  role: string; label: string; image_class: 'desktop' | 'node';
+  platforms: ReadonlyArray<{ platform: string; axes: Record<string, string[]> }>;
+}>>): BuildChoice[] {
+  const out: BuildChoice[] = [];
+  for (const mode of Object.keys(roles)) {
+    for (const r of roles[mode]) {
+      for (const p of r.platforms) {
+        const boards = p.axes['board']?.length ? p.axes['board'] : [''];
+        const desktops = p.axes['desktop']?.length ? p.axes['desktop'] : [''];
+        const flavors = p.axes['flavor']?.length ? p.axes['flavor'] : [''];
+        for (const board of boards) for (const desktop of desktops) for (const flavor of flavors) {
+          const axes = [board && `board ${board}`, desktop && `desktop ${desktop}`, flavor && `${flavor} image`]
+            .filter(Boolean).join(', ');
+          out.push({
+            value: [mode, r.role, p.platform, board, desktop, flavor].join('|'),
+            mode, role: r.role, roleLabel: r.label, platform: p.platform, imageClass: r.image_class,
+            board, desktop, flavor,
+            label: `${r.role} on ${p.platform}${axes ? ' (' + axes + ')' : ''}`,
+          });
+        }
+      }
+    }
+  }
+  return out;
 }

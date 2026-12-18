@@ -524,3 +524,28 @@ describe('buildWorklistEnvelope', () => {
     expect(env.entries[0].imageSpec).not.toEqual(jasmine.objectContaining({ tor_onion_service: jasmine.anything() }));
   });
 });
+
+import { enumerateBuilds } from './worklist-entry.model';
+
+describe('enumerateBuilds (every catalog combination is selectable)', () => {
+  it('expands each platform axis into its own build, per mode and role', () => {
+    const roles = {
+      mesh: [{
+        role: 'omnibus', label: 'Omnibus', image_class: 'node' as const,
+        platforms: [
+          { platform: 'x86', axes: {} },
+          { platform: 'rpi5', axes: { board: ['rpi5', 'rpi4'] } },
+        ],
+      }],
+      standalone: [{
+        role: 'frite', label: 'La Frite', image_class: 'desktop' as const,
+        platforms: [{ platform: 'frite', axes: { board: ['la-frite', 'le-potato'], desktop: ['light', 'none'], flavor: ['live', 'installer'] } }],
+      }],
+    };
+    const b = enumerateBuilds(roles);
+    expect(b.length).toBe(1 + 2 + 8);
+    expect(new Set(b.map((x) => x.value)).size).toBe(b.length);
+    expect(b.find((x) => x.role === 'omnibus' && x.board === 'rpi4')?.platform).toBe('rpi5');
+    expect(b.filter((x) => x.mode === 'standalone').every((x) => x.imageClass === 'desktop')).toBe(true);
+  });
+});
