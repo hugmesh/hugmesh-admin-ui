@@ -116,7 +116,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('appeals');
     expect(link).withContext('appeals menu link').not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Appeals');
+    expect(link!.label).toBe('Appeals');
   });
 
   it('hides the superadmin-only Device licenses menu item from a non-superadmin', () => {
@@ -132,7 +132,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('device-licenses');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Device licenses');
+    expect(link!.label).toBe('Device licenses');
   });
 
   it('hides the superadmin-only Pending devices menu item from a non-superadmin', () => {
@@ -148,7 +148,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('device-pending');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Pending devices');
+    expect(link!.label).toBe('Pending devices');
   });
 
   it('hides the superadmin-only Phone fleet menu item from a non-superadmin', () => {
@@ -164,7 +164,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('phone-fleet');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Phone fleet');
+    expect(link!.label).toBe('Phone fleet');
   });
 
   it('surfaces the My fleet menu item for a fleet-capable session', () => {
@@ -173,7 +173,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('my-fleet');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('My fleet');
+    expect(link!.label).toBe('My fleet');
   });
 
   it('hides the My fleet menu item from a session without the fleet capability', () => {
@@ -196,7 +196,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('fleet-entitlements');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Fleet entitlements');
+    expect(link!.label).toBe('Fleet entitlements');
   });
 
   it('hides the superadmin-only Egress VPN menu item from a non-superadmin', () => {
@@ -212,7 +212,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('egress-vpn');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Egress VPN');
+    expect(link!.label).toBe('Egress VPN');
   });
 
   it('hides the superadmin-only Domains menu item from a non-superadmin (admin/mod/user)', () => {
@@ -228,7 +228,7 @@ describe('AdminComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = menuItem('superadmin/domains');
     expect(link).not.toBeNull();
-    expect(link!.textContent!.trim()).toBe('Domains');
+    expect(link!.label).toBe('Domains');
   });
 
   it('loads the allowlist on init and renders both lists', async () => {
