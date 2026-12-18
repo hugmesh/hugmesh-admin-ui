@@ -22,7 +22,9 @@ describe('ArgocdDashboardComponent', () => {
 
   beforeEach(async () => {
     bff = jasmine.createSpyObj<BffService>('BffService',
-      ['argoApplications', 'argoApplication', 'argoSync', 'platformCapabilities']);
+      ['argoApplications', 'argoApplication', 'argoSync', 'platformCapabilities', 'argoPods', 'argoWorkloadResources']);
+    bff.argoPods.and.resolveTo(null);
+    bff.argoWorkloadResources.and.resolveTo(null as never);
     bff.argoApplications.and.resolveTo({ items: [games], unavailable: false });
     // Default: ArgoCD present, so the existing behaviour specs see the live dashboard.
     bff.platformCapabilities.and.resolveTo({ ...PLATFORM_CAPABILITIES_ABSENT, argocdPresent: true });
