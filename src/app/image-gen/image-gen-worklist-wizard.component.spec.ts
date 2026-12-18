@@ -62,9 +62,10 @@ describe('ImageGenWorklistWizardComponent', () => {
       id: 'x', label: 'x', provider: 'google', roles, registrationComplete: true,
     }));
     bff = jasmine.createSpyObj<BffService>('BffService', [
-      'listDomains', 'submitWorklistBatch', 'imageBuildEvents', 'listImageBuilds',
+      'listDomains', 'submitWorklistBatch', 'imageBuildEvents', 'listImageBuilds', 'imageBuildCatalog',
     ]);
     bff.listDomains.and.resolveTo(DOMAINS);
+    bff.imageBuildCatalog.and.resolveTo(null as never);
     bff.submitWorklistBatch.and.resolveTo(batchResult(2));
     bff.imageBuildEvents.and.returnValue(new Promise<void>(() => { /* pending */ }));
     bff.listImageBuilds.and.resolveTo({ builds: [], launchReal: true });
