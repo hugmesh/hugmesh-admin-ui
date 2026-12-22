@@ -1433,6 +1433,21 @@ export class BffService {
     return (await r.json()) as ContentChange;
   }
 
+  async shellOptions(domain: string): Promise<ShellOptionsView> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/shell-options`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ShellOptionsView;
+  }
+
+  async proposeShellOptions(domain: string, publicGreeter: boolean, menuPlacement: MenuPlacement): Promise<ContentChange> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/shell-options`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ publicGreeter, menuPlacement }),
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentChange;
+  }
+
   async appAttributes(app: string, domain: string): Promise<AppAttributesView> {
     const r = await fetch(`${CFG.bff}/bff/admin/apps/${encodeURIComponent(app)}/attributes?domain=${encodeURIComponent(domain)}`, { credentials: 'include', cache: 'no-store' });
     if (!r.ok) throw await this.bffError(r);
@@ -3607,6 +3622,11 @@ export interface PublicPage { slug: string; title: string; html: string; audienc
 export interface DomainPagesView {
   domain: string; pages: PublicPage[]; mode: string;
   limits: { maxPages: number; titleMax: number; htmlMax: number; audiences?: PageAudience[] };
+}
+export type MenuPlacement = 'top' | 'left' | 'right' | 'bottom';
+export interface ShellOptionsView {
+  domain: string; publicGreeter: boolean; menuPlacement: MenuPlacement;
+  menuPlacements: MenuPlacement[]; mode: string;
 }
 export interface ContentChange { applied: boolean; mode: string; reference: string; }
 export interface AppAttributeRow {
