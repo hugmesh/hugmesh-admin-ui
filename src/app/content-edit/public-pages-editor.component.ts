@@ -2,6 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, inject, signal, computed } fr
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { BffService, PublicPage, DomainPagesView, PageAudience } from '../bff.service';
+import { PageSourcesComponent } from './page-sources.component';
 import { markdownToHtml } from './markdown-lite';
 import { htmlToMarkdown, sanitizeHtml } from './html-sanitize';
 
@@ -29,7 +30,7 @@ export const AUDIENCE_LABELS: Record<PageAudience, string> = {
 @Component({
   selector: 'hug-public-pages-editor',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PageSourcesComponent],
   templateUrl: './public-pages-editor.component.html',
   styleUrl: './public-pages-editor.component.scss',
 })
