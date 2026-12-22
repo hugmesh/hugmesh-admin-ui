@@ -1433,6 +1433,44 @@ export class BffService {
     return (await r.json()) as LivePagesView;
   }
 
+  // Pages this domain's admins write straight into the database (federation API; no repository,
+  // token, folder or ArgoCD). Every save keeps a revision; a restore is a new revision.
+  async authoredPages(): Promise<AuthoredPageView[]> {
+    const r = await fetch('/api/federation/pages/authored', { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as AuthoredPageView[];
+  }
+
+  async saveAuthoredPage(slug: string, body: { title: string; audience: PageAudience; html: string }): Promise<AuthoredPageView> {
+    const r = await fetch(`/api/federation/pages/authored/${encodeURIComponent(slug)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as AuthoredPageView;
+  }
+
+  async deleteAuthoredPage(slug: string): Promise<void> {
+    const r = await fetch(`/api/federation/pages/authored/${encodeURIComponent(slug)}`, {
+      method: 'DELETE', credentials: 'include',
+    });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
+  async authoredHistory(slug: string): Promise<AuthoredRevision[]> {
+    const r = await fetch(`/api/federation/pages/authored/${encodeURIComponent(slug)}/history`,
+      { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as AuthoredRevision[];
+  }
+
+  async rollbackAuthoredPage(slug: string, version: number): Promise<AuthoredPageView> {
+    const r = await fetch(`/api/federation/pages/authored/${encodeURIComponent(slug)}/rollback/${version}`,
+      { method: 'POST', credentials: 'include' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as AuthoredPageView;
+  }
+
   async choosePageSource(slug: string, prefer: PageSourceChoice): Promise<void> {
     const r = await fetch(`/api/federation/pages/source/${encodeURIComponent(slug)}`, {
       method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
@@ -3648,6 +3686,14 @@ export interface DomainPagesView {
   limits: { maxPages: number; titleMax: number; htmlMax: number; audiences?: PageAudience[] };
 }
 export type PageSourceChoice = 'static' | 'live';
+export interface AuthoredPageView {
+  slug: string; title: string; audience: PageAudience; html: string; version: number;
+  updatedBy: string | null; updatedAt: string | null;
+}
+export interface AuthoredRevision {
+  slug: string; version: number; title: string; audience: PageAudience; html: string;
+  updatedBy: string | null; updatedAt: string | null;
+}
 export interface LivePageEntry {
   slug: string; title: string; audience: PageAudience; html: string | null; entry: string | null; module: string;
 }
