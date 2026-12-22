@@ -1,4 +1,3 @@
-import { RouterLink } from '@angular/router';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -30,7 +29,7 @@ import {
 @Component({
   selector: 'hug-domain-themes',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './domain-themes.component.html',
   styleUrl: './domain-themes.component.scss',
 })
