@@ -422,18 +422,6 @@ export class BffService {
   // a typed confirmation token equal to the app name. When ArgoCD is not wired
   // the BFF returns 503 — surfaced here as the {argocdEnabled:false} state so the
   // dashboard can show an honest "ArgoCD not connected" message.
-  // Which lane is running (cluster, compose or device) and which controls it supports
-  // (hugmesh-generator#1626). null when the endpoint is absent: the console then shows an
-  // "unknown lane" badge rather than guessing.
-  async controlLane(): Promise<ControlLaneView | null> {
-    try {
-      const r = await fetch(`${CFG.bff}/bff/admin/control/lane`, { credentials: 'include', cache: 'no-store' });
-      return r.ok ? ((await r.json()) as ControlLaneView) : null;
-    } catch {
-      return null;
-    }
-  }
-
   async argoApplications(): Promise<ArgoAppList> {
     const r = await fetch(`${CFG.bff}/bff/admin/argocd/applications`, { credentials: 'include' });
     if (r.status === 503) return { items: [], unavailable: true };
@@ -2465,9 +2453,6 @@ export interface BackupJobEvent {
 }
 
 // ── ArgoCD DTOs (mirror the BFF proxy's flattened ArgoCD shapes) ──────
-export interface ControlLaneView {
-  lane: string; source: string; runtime: string; controller: string; controls: string[];
-}
 export interface ArgoApp {
   name: string;
   project: string;

@@ -1,10 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BffService, ArgoApp, ArgoAppDetail, ArgoPodOverview, ArgoWorkloadResources, ArgoContainerResources } from './bff.service';
 import { FocusTrapDirective } from './a11y/focus-trap.directive';
 import { CapabilityGateComponent } from './platform/capability-gate.component';
 import { PlatformCapabilitiesService } from './platform/platform-capabilities.service';
-import { LANE_META, Lane, LaneInfo, STATE_META, UnitState, attentionSentence, countStates, laneOf, stateOf } from './control-status';
 
 /**
  * Admin "ArgoCD" dashboard view (ROLE_ADMIN only, route-guarded). An ArgoCD-style
@@ -62,32 +61,7 @@ export class ArgocdDashboardComponent implements OnInit {
    *  gate's distinct "couldn't determine" copy vs the factual "not connected" copy. */
   readonly argocdWarning = this.platform.warningFor('argocd');
 
-  // ── lane, state colours and the attention strip (#1626) ──
-  readonly laneInfo = signal<LaneInfo | null>(null);
-  readonly lane = computed<Lane>(() => laneOf(this.laneInfo()));
-  readonly laneMeta = computed(() => LANE_META[this.lane()]);
-  readonly stateMeta = STATE_META;
-  readonly stateOrder: readonly UnitState[] = ['degraded', 'outofsync', 'progressing', 'healthy', 'unknown'];
-  /** Show only this state ("attention" = degraded + out of sync); null shows everything. */
-  readonly stateFilter = signal<UnitState | 'attention' | null>(null);
-  readonly counts = computed(() => countStates(this.apps()));
-  readonly attention = computed(() => attentionSentence(this.counts()));
-  readonly visibleApps = computed(() => {
-    const f = this.stateFilter();
-    if (!f) return this.apps();
-    return this.apps().filter((a) => {
-      const st = stateOf(a);
-      return f === 'attention' ? STATE_META[st].attention : st === f;
-    });
-  });
-  stateOf = stateOf;
-
-  setFilter(f: UnitState | 'attention' | null): void {
-    this.stateFilter.set(this.stateFilter() === f ? null : f);
-  }
-
   async ngOnInit(): Promise<void> {
-    void this.bff.controlLane().then((i) => this.laneInfo.set(i));
     await this.platform.load();
     if (this.argocdPresent()) {
       await this.refresh();
