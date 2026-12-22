@@ -10,7 +10,7 @@ interface RoleOption {
   /** What holding this role actually lets the person DO. */
   unlocks: string;
   /** Grouping so the list reads as capabilities, not an alphabet of constants. */
-  group: 'Platform access' | 'Connect your own client' | 'Staff' | 'Restrictions' | 'Other';
+  group: 'Platform access' | 'Connect your own client' | 'Home and building' | 'Staff' | 'Restrictions' | 'Other';
 }
 
 /**
@@ -74,6 +74,15 @@ export class RolesComponent {
       unlocks: 'Connect a native Mastodon app (Tusky, Ivory, …) directly to this mesh. '
              + 'The connection details appear at the top of their Mastodon tab once granted.' },
 
+    { role: 'ROLE_HOME', label: 'Home and building', group: 'Home and building',
+      unlocks: 'Use the building app. Which rooms they see is granted separately, room by room.' },
+    { role: 'ROLE_HOME_MANAGER', label: 'Building manager', group: 'Home and building',
+      unlocks: 'Manage the buildings they look after.' },
+    { role: 'ROLE_HOME_CAMERA', label: 'Building cameras', group: 'Home and building',
+      unlocks: 'Open live camera feeds. Give this out sparingly.' },
+    { role: 'ROLE_HOME_KIOSK', label: 'Wall terminal', group: 'Home and building',
+      unlocks: 'For a wall terminal’s own account, not for a person.' },
+
     { role: 'ROLE_MOD', label: 'Moderator', group: 'Staff',
       unlocks: 'Opens the moderation console (/mod): queue, bans, domain-locks, audit.' },
     { role: 'ROLE_ADMIN', label: 'Administrator', group: 'Staff',
@@ -95,7 +104,7 @@ export class RolesComponent {
   ];
 
   readonly groups: readonly RoleOption['group'][] =
-    ['Platform access', 'Connect your own client', 'Staff', 'Restrictions'];
+    ['Platform access', 'Connect your own client', 'Home and building', 'Staff', 'Restrictions'];
 
   rolesIn(group: RoleOption['group']): readonly RoleOption[] {
     return this.roles.filter(r => r.group === group);
