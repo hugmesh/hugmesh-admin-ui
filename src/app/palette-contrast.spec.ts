@@ -490,6 +490,7 @@ describe('GUI-31 palette contrast (rendered colours, standalone AND federated)',
           return render(DomainThemesComponent, [
             { provide: DomainThemesStore, useValue: store },
             { provide: SessionService, useValue: { isSuperadmin: () => true, isAdmin: () => true } },
+            provideRouter([]),
           ]).then((fixture) => {
             fixture.componentInstance.open(row);
             fixture.detectChanges();

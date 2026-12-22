@@ -3,6 +3,7 @@ import { DomainThemesComponent } from './domain-themes.component';
 import { DomainThemesStore, MESH_DEFAULT_SEGMENT, ThemeRow } from './domain-themes.service';
 import { SessionService } from '../session.service';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 /**
  * The per-domain theme editor.
@@ -65,6 +66,7 @@ describe('DomainThemesComponent', () => {
     TestBed.configureTestingModule({
       imports: [DomainThemesComponent],
       providers: [
+        provideRouter([]),
         { provide: DomainThemesStore, useValue: store },
         { provide: SessionService, useValue: { isSuperadmin: () => superadmin, isAdmin: () => true } },
       ],

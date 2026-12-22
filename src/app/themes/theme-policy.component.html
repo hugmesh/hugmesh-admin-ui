@@ -1,0 +1,94 @@
+<h2>Theme policy</h2>
+<p class="hint">
+  Decide which themes members may choose, which one is forced, and what each starts on, for a whole
+  domain, one role, or one member. {{ precedence }}
+</p>
+
+<form class="row" (ngSubmit)="load()">
+  <label>Domain
+    <input name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" data-testid="policy-domain" autocomplete="off" />
+  </label>
+  <button type="submit" data-testid="policy-load">Show rules</button>
+</form>
+
+<p *ngIf="error()" class="error" role="alert" data-testid="policy-error">{{ error() }}</p>
+<p *ngIf="notice()" class="notice" role="status" data-testid="policy-notice">{{ notice() }}</p>
+
+<p *ngIf="loading()" data-testid="policy-loading">Loading rules…</p>
+
+<table *ngIf="!loading() && rules().length" class="rules" data-testid="policy-rules">
+  <caption class="sr-only">Theme rules of {{ domain() }}</caption>
+  <thead><tr><th scope="col">Applies to</th><th scope="col">What it does</th><th scope="col">Changed by</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+    <tr *ngFor="let r of rules()" [attr.data-rule]="r.scope + ':' + r.subject">
+      <td><strong>{{ r.scope === 'domain' ? 'The whole domain' : r.scope === 'role' ? 'Role ' + r.subject : 'Member ' + r.subject }}</strong></td>
+      <td>{{ describe(r) }}</td>
+      <td>{{ r.updatedBy }}</td>
+      <td>
+        <button type="button" (click)="edit(r)" [attr.data-edit]="r.scope + ':' + r.subject">Edit</button>
+        <button type="button" (click)="remove(r)" [attr.data-remove]="r.scope + ':' + r.subject">Remove</button>
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p *ngIf="!loading() && domain() && !rules().length && !error()" class="hint" data-testid="policy-empty">
+  No rules yet. Everyone on this domain may pick any theme.
+</p>
+
+<fieldset class="editor">
+  <legend>Add or change a rule</legend>
+  <label>Applies to
+    <select name="scope" [ngModel]="scope()" (ngModelChange)="scope.set($event)" data-testid="policy-scope">
+      <option value="domain">The whole domain</option>
+      <option value="role">One role</option>
+      <option value="member">One member</option>
+    </select>
+  </label>
+  <label *ngIf="subjectNeeded()">{{ scope() === 'role' ? 'Role' : 'Member' }}
+    <input name="subject" [ngModel]="subject()" (ngModelChange)="subject.set($event)" data-testid="policy-subject" autocomplete="off" />
+  </label>
+
+  <label class="check">
+    <input type="checkbox" name="restrict" [ngModel]="restrict()" (ngModelChange)="restrict.set($event)" data-testid="policy-restrict" />
+    Limit the choice to the themes ticked below
+  </label>
+  <div class="grid" *ngIf="restrict()" data-testid="policy-allowed">
+    <label *ngFor="let p of presets" class="check">
+      <input type="checkbox" [checked]="allowed().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" [attr.data-allow]="p.id" />
+      {{ p.label }}
+    </label>
+  </div>
+
+  <label>Force one theme
+    <select name="forced" [ngModel]="forced()" (ngModelChange)="forced.set($event)" data-testid="policy-forced">
+      <option value="">No, let them choose</option>
+      <option *ngFor="let p of presets" [value]="p.id">{{ p.label }}</option>
+    </select>
+  </label>
+  <label>Starts on
+    <select name="default" [ngModel]="defaultTheme()" (ngModelChange)="defaultTheme.set($event)" data-testid="policy-default">
+      <option value="">The platform default</option>
+      <option *ngFor="let p of presets" [value]="p.id">{{ p.label }}</option>
+    </select>
+  </label>
+
+  <p *ngIf="problem()" class="hint" data-testid="policy-problem">{{ problem() }}</p>
+  <button type="button" (click)="save()" [disabled]="!!problem()" data-testid="policy-save">Save rule</button>
+</fieldset>
+
+<fieldset class="editor">
+  <legend>Who sees what</legend>
+  <p class="hint">Check what a member would get before you rely on a rule.</p>
+  <label>Roles, most privileged first
+    <input name="roles" [ngModel]="previewRoles()" (ngModelChange)="previewRoles.set($event)" data-testid="preview-roles" autocomplete="off" />
+  </label>
+  <label>Member (optional)
+    <input name="pmember" [ngModel]="previewMember()" (ngModelChange)="previewMember.set($event)" data-testid="preview-member" autocomplete="off" />
+  </label>
+  <button type="button" (click)="preview()" [disabled]="!domain().trim()" data-testid="preview-run">Show what they get</button>
+  <p *ngIf="outcome() as o" role="status" data-testid="preview-outcome">
+    They get <strong>{{ o.theme }}</strong>{{ o.forced ? ', and cannot change it' : '' }}
+    (from the {{ o.source }} rule).
+    {{ o.allowedAll ? 'They may pick any theme.' : 'They may pick: ' + o.allowed.join(', ') + '.' }}
+  </p>
+</fieldset>
