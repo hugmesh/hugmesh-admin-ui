@@ -31,6 +31,47 @@
     gap: 0.75rem;
   }
 
+  // Lane colours come from the theme (--hug-lane-*) with a fallback; the lane is also always
+  // written out as words on the badge, so the colour is never the only signal.
+  .lane-badge {
+    --lane: var(--hug-lane-unknown, #{t.$muted});
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    margin: 0 0 0.75rem; padding: 0.4rem 0.75rem; border-radius: t.$radius-card;
+    border: 1px solid var(--lane); border-left-width: 6px; background: rgba(255, 255, 255, 0.04);
+    &[data-lane='cluster'] { --lane: var(--hug-lane-cluster, #{t.$pastel-sky}); }
+    &[data-lane='compose'] { --lane: var(--hug-lane-compose, #{t.$pastel-lavender}); }
+    &[data-lane='device'] { --lane: var(--hug-lane-device, #{t.$pastel-peach}); }
+    .lane-icon { color: var(--lane); font-size: 1.1rem; }
+    .lane-blurb, .lane-runtime { opacity: 0.8; font-size: 0.85rem; }
+  }
+
+  .attention { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 0.75rem; }
+  .attention-line { margin: 0; font-weight: 600; &.needs { color: t.$pastel-rose; } }
+  .chips { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.8rem; cursor: pointer;
+    border: 1px solid t.$mid; background: transparent; color: var(--hug-text, #{t.$offwhite});
+    &[aria-pressed='true'] { outline: 2px solid currentColor; }
+    &:disabled { opacity: 0.45; cursor: default; }
+    &.is-healthy { border-color: t.$pastel-mint; }
+    &.is-progressing, &.is-outofsync { border-color: t.$pastel-lemon; }
+    &.is-degraded { border-color: t.$pastel-rose; }
+  }
+
+  .app-card[data-lane='cluster'] { border-left: 6px solid var(--hug-lane-cluster, #{t.$pastel-sky}); }
+  .app-card[data-lane='compose'] { border-left: 6px solid var(--hug-lane-compose, #{t.$pastel-lavender}); }
+  .app-card[data-lane='device'] { border-left: 6px solid var(--hug-lane-device, #{t.$pastel-peach}); }
+  .app-card[data-state='degraded'] { box-shadow: 0 0 0 1px t.$pastel-rose; }
+
+  .state-chip {
+    justify-self: start; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 700;
+    border: 1px solid t.$mid;
+    &.is-healthy { background: rgba(t.$pastel-mint, 0.2); color: t.$pastel-mint; border-color: t.$pastel-mint; }
+    &.is-progressing, &.is-outofsync { background: rgba(t.$pastel-lemon, 0.18); color: t.$pastel-lemon; border-color: t.$pastel-lemon; }
+    &.is-degraded { background: rgba(t.$pastel-rose, 0.2); color: t.$pastel-rose; border-color: t.$pastel-rose; }
+    &.is-unknown { background: rgba(t.$muted, 0.2); color: t.$light; }
+  }
+
   .app-card {
     border: 1px solid var(--hug-border, #{t.$mid});
     border-radius: t.$radius-card;
