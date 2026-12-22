@@ -1,5 +1,18 @@
 <section class="hug-argocd" data-testid="argocd-view" aria-labelledby="argocd-heading">
-  <h2 id="argocd-heading">ArgoCD — Applications</h2>
+  <h2 id="argocd-heading">Node and services</h2>
+
+  <!-- Which lane is running. Glyph + words, never colour alone; the colour is the lane's own. -->
+  <p class="lane-badge" data-testid="lane-badge" [attr.data-lane]="lane()">
+    <span class="lane-icon" aria-hidden="true">{{ laneMeta().icon }}</span>
+    <strong>{{ laneMeta().label }}</strong>
+    <span class="lane-blurb">{{ laneMeta().blurb }}</span>
+    <span *ngIf="laneInfo() as li" class="lane-runtime" data-testid="lane-runtime">
+      {{ li.runtime }}<ng-container *ngIf="li.controller !== 'none'"> · {{ li.controller }}</ng-container>
+    </span>
+  </p>
+  <p *ngIf="laneInfo() && lane() !== 'cluster'" class="notice" data-testid="lane-no-controls">
+    Controls for the {{ laneMeta().label }} lane are not available yet. The cluster lane's controls appear here when it is running.
+  </p>
 
   <p id="argocd-help" class="hint" data-testid="argocd-help">
     Live view of the GitOps applications ArgoCD manages on this cluster. Each card shows an app's
@@ -30,13 +43,28 @@
 
   <p *ngIf="loading()" data-testid="argocd-loading">Loading applications…</p>
 
+  <!-- Attention strip: one sentence for screen readers, a filter chip per state. -->
+  <div *ngIf="!loading() && !unavailable() && apps().length" class="attention" data-testid="attention-strip">
+    <p class="attention-line" role="status" aria-live="polite" data-testid="attention-line"
+       [class.needs]="counts().attention > 0">{{ attention() }}</p>
+    <span class="chips">
+      <button type="button" *ngFor="let st of stateOrder"
+        class="chip" [class]="'chip is-' + st" [attr.aria-pressed]="stateFilter() === st"
+        [attr.data-testid]="'chip-' + st" [disabled]="counts().byState[st] === 0" (click)="setFilter(st)">
+        <span aria-hidden="true">{{ stateMeta[st].icon }}</span> {{ stateMeta[st].label }} {{ counts().byState[st] }}
+      </button>
+      <button type="button" *ngIf="stateFilter()" class="chip clear" data-testid="chip-clear" (click)="setFilter(null)">Show all</button>
+    </span>
+  </div>
+
   <ul
     *ngIf="!loading() && !unavailable()"
     class="app-grid"
     data-testid="argocd-app-grid"
     aria-describedby="argocd-help"
   >
-    <li *ngFor="let app of apps()" class="app-card" [attr.data-app]="app.name">
+    <li *ngFor="let app of visibleApps()" class="app-card" [attr.data-app]="app.name"
+        [attr.data-lane]="lane()" [attr.data-state]="stateOf(app)">
       <button
         type="button"
         class="app-card-button"
@@ -45,6 +73,9 @@
       >
         <span class="app-name">{{ app.name }}</span>
         <span class="app-project">{{ app.project }}</span>
+        <span class="state-chip" [class]="'state-chip is-' + stateOf(app)" [attr.data-testid]="'state-' + app.name">
+          <span aria-hidden="true">{{ stateMeta[stateOf(app)].icon }}</span> {{ stateMeta[stateOf(app)].label }}
+        </span>
         <span class="badges">
           <span class="badge" [class]="'badge ' + syncClass(app.syncStatus)">
             <span class="sr">Sync status:</span> {{ app.syncStatus }}

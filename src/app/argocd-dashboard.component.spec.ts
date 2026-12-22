@@ -22,7 +22,8 @@ describe('ArgocdDashboardComponent', () => {
 
   beforeEach(async () => {
     bff = jasmine.createSpyObj<BffService>('BffService',
-      ['argoApplications', 'argoApplication', 'argoSync', 'platformCapabilities', 'argoPods', 'argoWorkloadResources']);
+      ['argoApplications', 'argoApplication', 'argoSync', 'platformCapabilities', 'argoPods', 'argoWorkloadResources', 'controlLane']);
+    bff.controlLane.and.resolveTo({ lane: 'cluster', source: 'declared', runtime: 'kind', controller: 'argocd', controls: ['sync'] });
     bff.argoPods.and.resolveTo(null);
     bff.argoWorkloadResources.and.resolveTo(null as never);
     bff.argoApplications.and.resolveTo({ items: [games], unavailable: false });
@@ -106,6 +107,63 @@ describe('ArgocdDashboardComponent', () => {
   });
 
   // ── KEYBOARD (the aria-modal dialog: Escape closes + focus is managed) ──
+  describe('lane, state colours and the attention strip (#1626)', () => {
+    it('shows the lane as a badge with words, plus its runtime and controller', async () => {
+      await init();
+      const el: HTMLElement = fixture.nativeElement;
+      const badge = el.querySelector('[data-testid="lane-badge"]')!;
+      expect(badge.getAttribute('data-lane')).toBe('cluster');
+      expect(badge.textContent).toContain('Cluster');
+      expect(el.querySelector('[data-testid="lane-runtime"]')!.textContent).toContain('kind');
+      expect(el.querySelector('[data-testid="lane-no-controls"]')).toBeNull();
+    });
+
+    it('says plainly that a non-cluster lane has no controls yet, instead of an error', async () => {
+      bff.controlLane.and.resolveTo({ lane: 'compose', source: 'declared', runtime: 'docker', controller: 'none', controls: [] });
+      await init();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="lane-badge"]')!.getAttribute('data-lane')).toBe('compose');
+      expect(el.querySelector('[data-testid="lane-no-controls"]')!.textContent).toContain('not available yet');
+    });
+
+    it('falls back to an unknown lane when the endpoint is absent, never a guess', async () => {
+      bff.controlLane.and.resolveTo(null);
+      await init();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="lane-badge"]')!.getAttribute('data-lane')).toBe('unknown');
+      expect(el.querySelector('[data-testid="lane-no-controls"]')).toBeNull();
+    });
+
+    it('colours the card by lane and writes its state as an icon and a word', async () => {
+      await init();
+      const card = (fixture.nativeElement as HTMLElement).querySelector('[data-app="games"]')!;
+      expect(card.getAttribute('data-lane')).toBe('cluster');
+      expect(card.getAttribute('data-state')).toBe('degraded');
+      expect(card.querySelector('[data-testid="state-games"]')!.textContent).toContain('Degraded');
+    });
+
+    it('the attention line names what needs attention and a chip filters to it', async () => {
+      const ok: ArgoApp = { ...games, name: 'forum', syncStatus: 'Synced', health: 'Healthy' };
+      bff.argoApplications.and.resolveTo({ items: [games, ok], unavailable: false });
+      await init();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="attention-line"]')!.textContent).toContain('1 degraded');
+      expect(el.querySelectorAll('.app-card').length).toBe(2);
+      (el.querySelector('[data-testid="chip-degraded"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('.app-card').length).toBe(1);
+      expect(el.querySelector('[data-app="games"]')).not.toBeNull();
+      (el.querySelector('[data-testid="chip-clear"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('.app-card').length).toBe(2);
+    });
+
+    it('a state with nothing in it has a disabled chip', async () => {
+      await init();
+      expect((fixture.nativeElement.querySelector('[data-testid="chip-healthy"]') as HTMLButtonElement).disabled).toBeTrue();
+    });
+  });
+
   describe('KEYBOARD operability', () => {
     it('Escape on the sync dialog closes it without calling the BFF', async () => {
       document.body.appendChild(fixture.nativeElement);
