@@ -11,15 +11,3 @@ code { display: block; overflow-wrap: anywhere; user-select: all; margin-top: 0.
 .warn { color: var(--hug-warn, #8a4b00); }
 .error { color: var(--hug-error, #b00020); }
 .notice { color: var(--hug-ok, #1b5e20); }
-
-.platform { border: 1px solid var(--hug-border, #ccc); border-radius: 6px; padding: 0.75rem; margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.platform .label { font-weight: 600; }
-.state { font-weight: 600; }
-.state[data-state='on'] { color: var(--hug-ok, #1b5e20); }
-.state[data-state='off'], .state[data-state='blocked'] { color: var(--hug-error, #b00020); }
-.state[data-state='waiting'], .state[data-state='allowed'], .state[data-state='unmanaged'] { color: var(--hug-warn, #8a4b00); }
-.hint { color: var(--hug-muted, #555); margin: 0.25rem 0 0; }
-.allow { display: flex; align-items: flex-end; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
-.allow label { display: flex; flex-direction: column; gap: 0.25rem; }
-.nodes { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
-.nodes th, .nodes td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--hug-border, #ccc); overflow-wrap: anywhere; }
