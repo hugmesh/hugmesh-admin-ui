@@ -1,0 +1,12 @@
+@use '../../styles/tokens' as t;
+
+:host { display: block; }
+.row, .editor label { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.5rem 0; }
+.row { flex-direction: row; align-items: flex-end; gap: 0.75rem; }
+.editor { border: 1px solid var(--hug-border, #{t.$mid}); border-radius: t.$radius-card; margin: 1rem 0; padding: 0.75rem 1rem; }
+.check { flex-direction: row !important; align-items: center; gap: 0.5rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.1rem 0.75rem; max-height: 14rem; overflow: auto; }
+.rules { width: 100%; border-collapse: collapse; td, th { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hug-border, #{t.$mid}); } }
+.error { color: t.$pastel-rose; font-weight: 600; }
+.notice { color: t.$pastel-mint; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

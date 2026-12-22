@@ -1303,6 +1303,38 @@ export class BffService {
     return r.ok ? r.json() : [];
   }
 
+  // ── theme policy (hugmesh-generator#1583): who may pick which theme, per domain / role / member ──
+  async themePolicyRules(domain: string): Promise<ThemePolicyRuleView[]> {
+    const r = await fetch(`${CFG.bff}/bff/admin/theme-policy/${encodeURIComponent(domain)}`,
+      { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return ((await r.json()) as { rules: ThemePolicyRuleView[] }).rules ?? [];
+  }
+
+  async themePolicyPut(domain: string, scope: ThemePolicyScope, subject: string,
+                       body: ThemePolicyRuleBody): Promise<void> {
+    const r = await fetch(`${CFG.bff}/bff/admin/theme-policy/${encodeURIComponent(domain)}/${scope}/${encodeURIComponent(subject)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
+  async themePolicyDelete(domain: string, scope: ThemePolicyScope, subject: string): Promise<void> {
+    const r = await fetch(`${CFG.bff}/bff/admin/theme-policy/${encodeURIComponent(domain)}/${scope}/${encodeURIComponent(subject)}`,
+      { method: 'DELETE', credentials: 'include' });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
+  async themePolicyResolve(domain: string, roles: string, member: string): Promise<ThemePolicyOutcome> {
+    const q = new URLSearchParams({ roles });
+    if (member) q.set('member', member);
+    const r = await fetch(`${CFG.bff}/bff/admin/theme-policy/${encodeURIComponent(domain)}/resolve?${q}`,
+      { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return r.json();
+  }
+
   /** Register a new domain. Returns the persisted row, or throws the BFF {error}
    *  (a duplicate cluster_domain → 409; a malformed body → 400). */
   async createDomain(req: CreateDomainRequest): Promise<DomainResponse> {
@@ -2465,6 +2497,15 @@ export interface BackupJobEvent {
 }
 
 // ── ArgoCD DTOs (mirror the BFF proxy's flattened ArgoCD shapes) ──────
+export type ThemePolicyScope = 'domain' | 'role' | 'member';
+export interface ThemePolicyRuleView {
+  domain: string; scope: ThemePolicyScope; subject: string;
+  allowed: string[] | null; forced: string | null; defaultTheme: string | null; updatedBy: string;
+}
+export interface ThemePolicyRuleBody { allowed: string[] | null; forced: string | null; defaultTheme: string | null; }
+export interface ThemePolicyOutcome {
+  theme: string; forced: boolean; source: string; allowedAll: boolean; allowed: string[];
+}
 export interface ControlLaneView {
   lane: string; source: string; runtime: string; controller: string; controls: string[];
 }
