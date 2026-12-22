@@ -1,0 +1,65 @@
+<section class="page-sources" aria-labelledby="ps-heading" data-testid="page-sources">
+  <h3 id="ps-heading">Where each page comes from</h3>
+  <p class="hint">
+    A page is either <strong>static</strong> (deployed with the site) or <strong>live</strong> (added at runtime by a
+    federated module, no repository or ArgoCD). When both use the same address, the static copy shows unless you choose live.
+  </p>
+
+  <p class="argo" data-testid="ps-argo">
+    @switch (argo().state) {
+      @case ('checking') { Checking ArgoCD… }
+      @case ('off') { ArgoCD is not running here, so the deployed revision of the static copies is unknown. }
+      @case ('on') {
+        @if (argo().app; as app) {
+          Static copies are deployed from <code>{{ app.name }}</code>, revision <code>{{ shortRevision() }}</code>
+          ({{ app.syncStatus }}, {{ app.health }}).
+        } @else {
+          ArgoCD is running, but no host shell application was found.
+        }
+      }
+    }
+  </p>
+
+  @if (loading()) {
+    <p role="status">Loading pages…</p>
+  } @else if (failed()) {
+    <p role="alert">The live pages could not be read. Static pages are unaffected.</p>
+  } @else if (rows().length === 0) {
+    <p>No pages yet.</p>
+  } @else {
+    <table class="sources">
+      <caption class="visually-hidden">Static and live copies of each page</caption>
+      <thead>
+        <tr><th scope="col">Address</th><th scope="col">Static copy</th><th scope="col">Live copy</th><th scope="col">Showing</th></tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.slug) {
+          <tr [attr.data-testid]="'ps-row-' + row.slug">
+            <th scope="row">/p/{{ row.slug }}</th>
+            <td>{{ row.staticTitle ?? '—' }}</td>
+            <td>
+              @if (row.live; as l) { {{ l.title }} <span class="module">from {{ l.module }}</span> } @else { — }
+            </td>
+            <td>
+              @if (row.both) {
+                <fieldset class="choice">
+                  <legend class="visually-hidden">Copy shown at /p/{{ row.slug }}</legend>
+                  <label><input type="radio" [name]="'src-' + row.slug" [checked]="row.showing === 'static'"
+                    (change)="choose(row, 'static')" /> Static</label>
+                  <label><input type="radio" [name]="'src-' + row.slug" [checked]="row.showing === 'live'"
+                    (change)="choose(row, 'live')" /> Live</label>
+                </fieldset>
+              } @else {
+                {{ row.showing === 'live' ? 'Live (only copy)' : 'Static (only copy)' }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (outcome(); as o) {
+    <p [attr.role]="o.kind" data-testid="ps-outcome">{{ o.text }}</p>
+  }
+</section>

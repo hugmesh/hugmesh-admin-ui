@@ -1424,6 +1424,30 @@ export class BffService {
     return (await r.json()) as DomainPagesView;
   }
 
+  // Live pages (hugmesh-generator#1603): pages a federated module contributes at runtime, and the
+  // domain's choice of which copy shows where a static page shares the address. These are the
+  // federation API's own routes (the gateway forwards them with the session), not an admin-bff proxy.
+  async livePages(): Promise<LivePagesView> {
+    const r = await fetch('/api/federation/pages', { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as LivePagesView;
+  }
+
+  async choosePageSource(slug: string, prefer: PageSourceChoice): Promise<void> {
+    const r = await fetch(`/api/federation/pages/source/${encodeURIComponent(slug)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify({ prefer }),
+    });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
+  async resetPageSource(slug: string): Promise<void> {
+    const r = await fetch(`/api/federation/pages/source/${encodeURIComponent(slug)}`, {
+      method: 'DELETE', credentials: 'include',
+    });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
   async proposeDomainPages(domain: string, pages: PublicPage[]): Promise<ContentChange> {
     const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/pages`, {
       method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
@@ -3623,6 +3647,11 @@ export interface DomainPagesView {
   domain: string; pages: PublicPage[]; mode: string;
   limits: { maxPages: number; titleMax: number; htmlMax: number; audiences?: PageAudience[] };
 }
+export type PageSourceChoice = 'static' | 'live';
+export interface LivePageEntry {
+  slug: string; title: string; audience: PageAudience; html: string | null; entry: string | null; module: string;
+}
+export interface LivePagesView { pages: LivePageEntry[]; prefer: Record<string, string>; }
 export type MenuPlacement = 'top' | 'left' | 'right' | 'bottom';
 export interface ShellOptionsView {
   domain: string; publicGreeter: boolean; menuPlacement: MenuPlacement;
