@@ -1,10 +1,48 @@
 <section class="tor-addresses" data-testid="tor-addresses">
-  <h2>Tor addresses</h2>
-  <p class="lead">Each domain's own onion address on the mesh's Tor nodes. A new address
-    replaces the old one for everyone; the mesh's own address is not replaced here.</p>
+  <h2>Tor</h2>
+  <p class="lead">Turn Tor on, choose which domains get their own onion address, ask for a new one,
+    and see what the Tor nodes report. The mesh's own address is shown and never replaced here.</p>
 
   @if (loadError()) {
     <p class="error" role="alert" data-testid="tor-load-error">{{ loadError() }}</p>
+  }
+  @if (actionError()) {
+    <p class="error" role="alert" data-testid="tor-action-error">Not changed: {{ actionError() }}</p>
+  }
+  @if (actionNotice()) {
+    <p class="notice" role="status" data-testid="tor-action-notice">{{ actionNotice() }}</p>
+  }
+
+  @if (loaded() && !loadError()) {
+    <div class="platform" data-testid="tor-platform">
+      <span class="label">Platform switch</span>
+      <span class="state" [attr.data-state]="platform()" data-testid="tor-platform-state">{{ platformWords[platform()] }}</span>
+      @if (isSuperadmin()) {
+        <div class="buttons">
+          @if (platform() !== 'on') {
+            <button type="button" data-testid="tor-platform-on" [disabled]="busy()" (click)="askPlatform(true)">Turn Tor on…</button>
+          }
+          @if (platform() !== 'off') {
+            <button type="button" data-testid="tor-platform-off" [disabled]="busy()" (click)="askPlatform(false)">Turn Tor off…</button>
+          }
+        </div>
+      } @else {
+        <span class="hint">A superadmin controls this switch.</span>
+      }
+    </div>
+  }
+
+  @if (pending(); as p) {
+    <div class="confirm" data-testid="tor-pending">
+      <p class="warn">{{ pendingWarning() }}</p>
+      <label><span>Type <strong>{{ p.word }}</strong> to confirm</span>
+        <input type="text" [(ngModel)]="typedPending" data-testid="tor-pending-typed" autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="buttons">
+        <button type="button" class="go" data-testid="tor-pending-go" [disabled]="!pendingConfirmed() || busy()" (click)="confirmPending()">Confirm</button>
+        <button type="button" data-testid="tor-pending-cancel" (click)="cancelPending()">Cancel</button>
+      </div>
+    </div>
   }
 
   @if (primary().length) {
@@ -14,21 +52,49 @@
     </div>
   }
 
+  <h3>Domains</h3>
+  @if (isSuperadmin()) {
+    <form class="allow" (ngSubmit)="allowNew()" data-testid="tor-allow-form">
+      <label><span>Allow Tor for a domain</span>
+        <input type="text" name="newDomain" [(ngModel)]="newDomain" data-testid="tor-allow-input" autocomplete="off" spellcheck="false" placeholder="the domain's key name" />
+      </label>
+      <button type="submit" data-testid="tor-allow-go" [disabled]="!newDomain.trim() || busy()">Allow</button>
+    </form>
+  }
   @if (loaded() && !loadError() && !rows().length) {
     <p class="empty" data-testid="tor-empty">No domain has a Tor address of its own yet.</p>
   }
-
   @for (row of rows(); track row.domain) {
     <div class="row" [attr.data-testid]="'tor-row-' + row.domain">
       <div class="head">
         <span class="domain">{{ row.domain }}</span>
-        <button type="button" class="ask" [attr.data-testid]="'tor-ask-' + row.domain"
-                [disabled]="busy()" (click)="ask(row.domain)">New address…</button>
+        <span class="state" [attr.data-state]="row.state" [attr.data-testid]="'tor-state-' + row.domain">{{ stateWords[row.state] }}</span>
       </div>
       <div class="addresses">
         @for (a of row.addresses; track a) { <code>{{ a }}</code> }
       </div>
-
+      <div class="buttons">
+        @if (isSuperadmin()) {
+          @if (!row.granted) {
+            <button type="button" [attr.data-testid]="'tor-grant-' + row.domain" [disabled]="busy()" (click)="grant(row.domain)">Allow Tor</button>
+          } @else {
+            <button type="button" [attr.data-testid]="'tor-revoke-' + row.domain" [disabled]="busy()" (click)="askRevoke(row.domain)">Stop allowing…</button>
+          }
+        }
+        @if (row.granted && !row.enabled) {
+          <button type="button" [attr.data-testid]="'tor-enable-' + row.domain" [disabled]="busy()" (click)="enable(row.domain)">Turn Tor on</button>
+        }
+        @if (row.granted && row.enabled) {
+          <button type="button" [attr.data-testid]="'tor-disable-' + row.domain" [disabled]="busy()" (click)="askDisable(row.domain)">Turn Tor off…</button>
+        }
+        @if (row.addresses.length) {
+          <button type="button" class="ask" [attr.data-testid]="'tor-ask-' + row.domain"
+                  [disabled]="busy()" (click)="ask(row.domain)">New address…</button>
+        }
+      </div>
+      @if (!row.granted && !isSuperadmin()) {
+        <p class="hint" [attr.data-testid]="'tor-hint-' + row.domain">Ask a superadmin to allow Tor for this domain.</p>
+      }
       @if (asking() === row.domain) {
         <div class="confirm" [attr.data-testid]="'tor-confirm-' + row.domain">
           <p class="warn">{{ warning }}</p>
@@ -50,5 +116,22 @@
         <p class="error" role="alert" [attr.data-testid]="'tor-error-' + row.domain">Not changed: {{ error()[row.domain] }}</p>
       }
     </div>
+  }
+
+  @if (nodes().length) {
+    <h3>Tor nodes</h3>
+    <table class="nodes" data-testid="tor-nodes">
+      <thead><tr><th scope="col">Node</th><th scope="col">Registered</th><th scope="col">Last reported</th><th scope="col">Upstream</th></tr></thead>
+      <tbody>
+        @for (n of nodes(); track n.node) {
+          <tr>
+            <th scope="row">{{ n.hostname || n.node }}</th>
+            <td>{{ n.registered ? 'yes' : 'no' }}</td>
+            <td>{{ n.lastReportedAt || 'never' }}</td>
+            <td>{{ n.upstreamManaged ? (n.upstream || 'the agent default') : 'not managed' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   }
 </section>
