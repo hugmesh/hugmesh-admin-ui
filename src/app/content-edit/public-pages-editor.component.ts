@@ -2,6 +2,8 @@ import { Component, ElementRef, OnInit, ViewChild, inject, signal, computed } fr
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { BffService, PublicPage, DomainPagesView, PageAudience } from '../bff.service';
+import { LivePagesEditorComponent } from './live-pages-editor.component';
+import { AUDIENCE_LABELS } from './audience-labels';
 import { PageSourcesComponent } from './page-sources.component';
 import { markdownToHtml } from './markdown-lite';
 import { htmlToMarkdown, sanitizeHtml } from './html-sanitize';
@@ -11,14 +13,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export type EditMode = 'visual' | 'markdown' | 'html';
 
 /** Who may open a page, in words. Navigation only: a page file is a static asset. */
-export const AUDIENCE_LABELS: Record<PageAudience, string> = {
-  public: 'Everyone (signed in or not)',
-  guests: 'Signed-out visitors only',
-  members: 'Any signed-in member',
-  mod: 'Moderators and above',
-  admin: 'Admins and above',
-  superadmin: 'Superadmins only',
-};
+export { AUDIENCE_LABELS };
 
 /**
  * "Public pages" (SUPERADMIN): edit a domain's menu pages in a visual (WYSIWYG) editor, in
@@ -30,7 +25,7 @@ export const AUDIENCE_LABELS: Record<PageAudience, string> = {
 @Component({
   selector: 'hug-public-pages-editor',
   standalone: true,
-  imports: [CommonModule, PageSourcesComponent],
+  imports: [CommonModule, PageSourcesComponent, LivePagesEditorComponent],
   templateUrl: './public-pages-editor.component.html',
   styleUrl: './public-pages-editor.component.scss',
 })
