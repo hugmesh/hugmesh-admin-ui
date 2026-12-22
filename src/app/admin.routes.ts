@@ -32,7 +32,6 @@ import { SuperadminDomainsComponent } from './superadmin-domains.component';
 import { OidcProviderRolesComponent } from './oidc-provider-roles.component';
 import { MemberDefaultsComponent } from './member-defaults.component';
 import { PublicPagesEditorComponent } from './content-edit/public-pages-editor.component';
-import { ShellOptionsEditorComponent } from './content-edit/shell-options-editor.component';
 import { AppSettingsEditorComponent } from './content-edit/app-settings-editor.component';
 import { FederationComponent } from './federation.component';
 import { GamesServicesComponent } from './games-services/games-services.component';
@@ -224,7 +223,6 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'superadmin/go-live', component: SuperadminGoLiveComponent, canActivate: [superadminGuard] },
   // Web editors for a domain's public pages and its apps' settings (SUPERADMIN; edits become pull requests).
   { path: 'superadmin/pages', component: PublicPagesEditorComponent, canActivate: [superadminGuard] },
-  { path: 'superadmin/shell-options', component: ShellOptionsEditorComponent, canActivate: [superadminGuard] },
   { path: 'superadmin/app-settings', component: AppSettingsEditorComponent, canActivate: [superadminGuard] },
   { path: 'members', component: MembersComponent },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },

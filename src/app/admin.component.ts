@@ -99,7 +99,6 @@ export class AdminComponent implements OnInit {
     { path: 'superadmin/domains', label: 'Domains', superadminOnly: true },
     { path: 'superadmin/go-live', label: 'Go live', superadminOnly: true },
     { path: 'superadmin/pages', label: 'Public pages', superadminOnly: true },
-    { path: 'superadmin/shell-options', label: 'Menu & greeter', superadminOnly: true },
     { path: 'superadmin/app-settings', label: 'App settings', superadminOnly: true },
     // HIDDEN tier — surfaced ONLY when the server-confirmed workload capability probe passes.
     { path: 'workloads', label: 'Workload console', hidden: true },
