@@ -45,6 +45,20 @@
     .lane-blurb, .lane-runtime { opacity: 0.8; font-size: 0.85rem; }
   }
 
+  .alerts {
+    margin: 0 0 0.75rem;
+    ul { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.35rem; }
+    .alert {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+      padding: 0.35rem 0.7rem; border-radius: t.$radius-card; border: 1px solid t.$mid;
+      &.is-degraded { border-color: t.$pastel-rose; }
+      &.is-outofsync { border-color: t.$pastel-lemon; }
+      &.is-recovered { border-color: t.$pastel-mint; }
+    }
+    button { cursor: pointer; border: 1px solid t.$mid; background: transparent; color: var(--hug-text, #{t.$offwhite}); border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
+    .alert-dismiss { margin-left: auto; }
+  }
+
   .attention { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 0.75rem; }
   .attention-line { margin: 0; font-weight: 600; &.needs { color: t.$pastel-rose; } }
   .chips { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }

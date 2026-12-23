@@ -43,6 +43,18 @@
 
   <p *ngIf="loading()" data-testid="argocd-loading">Loading applications…</p>
 
+  <!-- What changed since the last look: one line per unit and kind, newest first. -->
+  <div *ngIf="alerts().length" class="alerts" data-testid="alerts" role="log" aria-live="polite" aria-label="Changes since you opened this page">
+    <ul>
+      <li *ngFor="let a of alerts()" [class]="'alert is-' + a.kind" [attr.data-alert]="a.key">
+        <span aria-hidden="true">{{ alertWords[a.kind].icon }}</span>
+        <strong>{{ a.name }}</strong> {{ alertWords[a.kind].text }}
+        <button type="button" class="alert-dismiss" [attr.aria-label]="'Dismiss ' + a.name" (click)="dismissAlert(a.key)">Dismiss</button>
+      </li>
+    </ul>
+    <button *ngIf="alerts().length > 1" type="button" class="alert-dismiss-all" data-testid="alerts-clear" (click)="dismissAllAlerts()">Dismiss all</button>
+  </div>
+
   <!-- Attention strip: one sentence for screen readers, a filter chip per state. -->
   <div *ngIf="!loading() && !unavailable() && apps().length" class="attention" data-testid="attention-strip">
     <p class="attention-line" role="status" aria-live="polite" data-testid="attention-line"
