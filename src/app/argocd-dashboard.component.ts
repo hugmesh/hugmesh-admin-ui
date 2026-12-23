@@ -1,10 +1,10 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BffService, ArgoApp, ArgoAppDetail, ArgoPodOverview, ArgoWorkloadResources, ArgoContainerResources } from './bff.service';
 import { FocusTrapDirective } from './a11y/focus-trap.directive';
 import { CapabilityGateComponent } from './platform/capability-gate.component';
 import { PlatformCapabilitiesService } from './platform/platform-capabilities.service';
-import { ALERT_WORDS, Alert, LANE_META, Lane, LaneInfo, STATE_META, UnitState, applyAlerts, attentionSentence, countStates, diffAlerts, laneOf, stateOf } from './control-status';
+import { LANE_META, Lane, LaneInfo, STATE_META, UnitState, attentionSentence, countStates, laneOf, stateOf } from './control-status';
 
 /**
  * Admin "ArgoCD" dashboard view (ROLE_ADMIN only, route-guarded). An ArgoCD-style
@@ -30,7 +30,7 @@ import { ALERT_WORDS, Alert, LANE_META, Lane, LaneInfo, STATE_META, UnitState, a
   templateUrl: './argocd-dashboard.component.html',
   styleUrl: './argocd-dashboard.component.scss',
 })
-export class ArgocdDashboardComponent implements OnInit, OnDestroy {
+export class ArgocdDashboardComponent implements OnInit {
   private readonly bff = inject(BffService);
   private readonly platform = inject(PlatformCapabilitiesService);
   readonly apps = signal<ArgoApp[]>([]);
@@ -82,24 +82,6 @@ export class ArgocdDashboardComponent implements OnInit, OnDestroy {
   });
   stateOf = stateOf;
 
-  // ── notifications: what changed since the last look, de-duplicated (#1626) ──
-  static readonly POLL_MS = 30_000;
-  readonly alerts = signal<Alert[]>([]);
-  readonly alertWords = ALERT_WORDS;
-  private seen: ReadonlyMap<string, UnitState> | null = null;
-  private poll: ReturnType<typeof setInterval> | null = null;
-  private readonly onVisible = (): void => { if (!document.hidden) void this.refresh(true); };
-
-  dismissAlert(key: string): void { this.alerts.set(this.alerts().filter((a) => a.key !== key)); }
-  dismissAllAlerts(): void { this.alerts.set([]); }
-
-  ngOnDestroy(): void {
-    if (this.poll) clearInterval(this.poll);
-    this.poll = null;
-    document.removeEventListener('visibilitychange', this.onVisible);
-    if (this.timer) clearInterval(this.timer);
-  }
-
   setFilter(f: UnitState | 'attention' | null): void {
     this.stateFilter.set(this.stateFilter() === f ? null : f);
   }
@@ -115,31 +97,14 @@ export class ArgocdDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** `quiet` is the background poll: no loading flash, and an outage does not wipe what is on screen. */
-  async refresh(quiet = false): Promise<void> {
+  async refresh(): Promise<void> {
     // Defence-in-depth: never dial ArgoCD when the capability is absent.
     if (!this.argocdPresent()) return;
-    if (!quiet) this.loading.set(true);
+    this.loading.set(true);
     const list = await this.bff.argoApplications();
-    if (!(quiet && list.unavailable)) {
-      this.apps.set(list.items);
-      this.unavailable.set(list.unavailable);
-      if (!list.unavailable) this.noteChanges(list.items);
-    }
+    this.apps.set(list.items);
+    this.unavailable.set(list.unavailable);
     this.loading.set(false);
-    this.startPolling();
-  }
-
-  private noteChanges(items: readonly ArgoApp[]): void {
-    const d = diffAlerts(this.seen, items);
-    this.seen = d.next;
-    if (d.raised.length || d.cleared.length) this.alerts.set(applyAlerts(this.alerts(), d));
-  }
-
-  private startPolling(): void {
-    if (this.poll) return;
-    this.poll = setInterval(() => { if (!document.hidden) void this.refresh(true); }, ArgocdDashboardComponent.POLL_MS);
-    document.addEventListener('visibilitychange', this.onVisible);
   }
 
   async open(name: string): Promise<void> {

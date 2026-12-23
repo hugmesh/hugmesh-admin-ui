@@ -164,66 +164,6 @@ describe('ArgocdDashboardComponent', () => {
     });
   });
 
-  describe('notifications (#1626)', () => {
-    const ok: ArgoApp = { ...games, name: 'forum', syncStatus: 'Synced', health: 'Healthy' };
-
-    it('does not announce what was already wrong when the page opens', async () => {
-      await init();
-      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="alerts"]')).toBeNull();
-    });
-
-    it('announces a unit that newly degrades, once, and says it recovered', async () => {
-      bff.argoApplications.and.resolveTo({ items: [ok], unavailable: false });
-      await init();
-      bff.argoApplications.and.resolveTo({ items: [{ ...ok, health: 'Degraded' }], unavailable: false });
-      await component.refresh(true);
-      await component.refresh(true);
-      fixture.detectChanges();
-      const el: HTMLElement = fixture.nativeElement;
-      expect(el.querySelectorAll('[data-alert="forum:degraded"]').length).toBe(1);
-      expect(el.querySelector('[data-testid="alerts"]')!.textContent).toContain('forum is degraded');
-      bff.argoApplications.and.resolveTo({ items: [ok], unavailable: false });
-      await component.refresh(true);
-      fixture.detectChanges();
-      expect(el.querySelector('[data-alert="forum:degraded"]')).toBeNull();
-      expect(el.querySelector('[data-alert="forum:recovered"]')!.textContent).toContain('healthy again');
-    });
-
-    it('a background outage keeps what is on screen and raises nothing', async () => {
-      bff.argoApplications.and.resolveTo({ items: [ok], unavailable: false });
-      await init();
-      bff.argoApplications.and.resolveTo({ items: [], unavailable: true });
-      await component.refresh(true);
-      fixture.detectChanges();
-      expect(component.apps().length).toBe(1);
-      expect(component.unavailable()).toBeFalse();
-      expect(component.alerts()).toEqual([]);
-    });
-
-    it('alerts can be dismissed one at a time or all at once', async () => {
-      bff.argoApplications.and.resolveTo({ items: [ok, { ...games, name: 'tube', syncStatus: 'Synced', health: 'Healthy' }], unavailable: false });
-      await init();
-      bff.argoApplications.and.resolveTo({ items: [{ ...ok, health: 'Degraded' }, { ...games, name: 'tube', syncStatus: 'OutOfSync', health: 'Healthy' }], unavailable: false });
-      await component.refresh(true);
-      fixture.detectChanges();
-      const el: HTMLElement = fixture.nativeElement;
-      expect(component.alerts().length).toBe(2);
-      (el.querySelector('[data-alert="tube:outofsync"] button') as HTMLButtonElement).click();
-      fixture.detectChanges();
-      expect(component.alerts().map((a) => a.name)).toEqual(['forum']);
-      component.dismissAllAlerts();
-      fixture.detectChanges();
-      expect(el.querySelector('[data-testid="alerts"]')).toBeNull();
-    });
-
-    it('stops polling when the page goes away', async () => {
-      await init();
-      spyOn(window, 'clearInterval').and.callThrough();
-      fixture.destroy();
-      expect(window.clearInterval).toHaveBeenCalled();
-    });
-  });
-
   describe('KEYBOARD operability', () => {
     it('Escape on the sync dialog closes it without calling the BFF', async () => {
       document.body.appendChild(fixture.nativeElement);
