@@ -3,7 +3,7 @@ import { BffService } from './bff.service';
 import { MembersComponent } from './members.component';
 
 describe('MembersComponent', () => {
-  const bff = jasmine.createSpyObj<BffService>('BffService', ['memberGrantableRoles', 'memberCreate', 'memberRole', 'memberResetPassword']);
+  const bff = jasmine.createSpyObj<BffService>('BffService', ['memberGrantableRoles', 'memberCreate', 'memberRole', 'memberResetPassword', 'invite']);
 
   beforeEach(async () => {
     bff.memberGrantableRoles.and.resolveTo(['USER', 'MOD', 'MATRIX']);
@@ -29,6 +29,56 @@ describe('MembersComponent', () => {
     await c.create();
     expect(bff.memberCreate).toHaveBeenCalledWith({ username: 'new-one', email: null, password: null, roles: ['MATRIX'] });
     expect(c.created()?.password).toBe('GeneratedPw123456');
+  });
+
+  it('invites a Google member to register themselves, with no account or password made here', async () => {
+    bff.memberCreate.calls.reset();
+    bff.invite.and.resolveTo({ emails: ['pat@gmail.com'], discord: [] });
+    const f = TestBed.createComponent(MembersComponent);
+    const c = f.componentInstance;
+    await c.ngOnInit();
+    c.signIn = 'google';
+    c.handle = ' Pat@Gmail.com ';
+    await c.create();
+    expect(bff.invite).toHaveBeenCalledWith('email', 'pat@gmail.com');
+    expect(bff.memberCreate).not.toHaveBeenCalled();
+    expect(c.invited()).toEqual({ provider: 'google', value: 'pat@gmail.com' });
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="mt-invited"]')?.textContent).toContain('pat@gmail.com');
+  });
+
+  it('invites a Discord member by username, and a Google one by the email field when no handle is typed', async () => {
+    bff.invite.and.resolveTo({ emails: [], discord: ['dee_99'] });
+    const f = TestBed.createComponent(MembersComponent);
+    const c = f.componentInstance;
+    await c.ngOnInit();
+    c.signIn = 'discord';
+    c.handle = 'Dee_99';
+    await c.create();
+    expect(bff.invite).toHaveBeenCalledWith('discord', 'dee_99');
+
+    bff.invite.and.resolveTo({ emails: ['gina@gmail.com'], discord: [] });
+    c.signIn = 'google';
+    c.handle = '';
+    c.email = 'Gina@gmail.com';
+    await c.create();
+    expect(bff.invite).toHaveBeenCalledWith('email', 'gina@gmail.com');
+  });
+
+  it('says so when the invite was not saved, and asks for the handle when none is given', async () => {
+    bff.invite.and.resolveTo({ emails: [], discord: [] });
+    const f = TestBed.createComponent(MembersComponent);
+    const c = f.componentInstance;
+    await c.ngOnInit();
+    c.signIn = 'google';
+    c.handle = 'pat@gmail.com';
+    await c.create();
+    expect(c.createError()).toContain('not saved');
+    expect(c.invited()).toBeNull();
+    c.signIn = 'discord';
+    c.handle = '';
+    await c.create();
+    expect(c.createError()).toContain('Discord username');
   });
 
   it('resets a member with a generated password, shows it once, and clears a typed one', async () => {
