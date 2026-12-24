@@ -1,0 +1,77 @@
+<h2>Favicon</h2>
+
+<p class="hint">
+  The small icon a browser shows in the tab and in bookmarks for this domain. A domain with
+  no icon of its own shows the platform default (Mochi).
+</p>
+
+<p class="back"><a routerLink="..">Back to Themes</a></p>
+
+@if (domains().length) {
+  <label class="row" for="fav-domain">
+    Domain
+    <select id="fav-domain" data-testid="fav-domain" [value]="domain()"
+            (change)="choose($any($event.target).value)">
+      @for (d of domains(); track d) {
+        <option [value]="d" [selected]="d === domain()">{{ d }}</option>
+      }
+    </select>
+  </label>
+} @else if (!loading() && !domain()) {
+  <form class="row" (submit)="$event.preventDefault(); chooseTyped()" data-testid="fav-typed-form">
+    <label for="fav-typed">Your domain</label>
+    <input id="fav-typed" data-testid="fav-typed" placeholder="example.org" autocomplete="off"
+           [value]="typed()" (input)="typed.set($any($event.target).value)" />
+    <button type="submit">Show</button>
+  </form>
+}
+
+@if (error()) {
+  <p class="error" role="alert" data-testid="fav-error">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p data-testid="fav-loading">Loading…</p>
+} @else if (domain() && loaded()) {
+  <section class="card" data-testid="fav-card" [attr.aria-label]="'Favicon of ' + domain()">
+    <h3>{{ domain() }}</h3>
+
+    @if (previewUrl(); as url) {
+      <div class="previews" data-testid="fav-previews">
+        @for (s of sizes; track s) {
+          <figure>
+            <img [src]="url" [width]="s" [height]="s" [attr.data-size]="s"
+                 [alt]="'The icon of ' + domain() + ' at ' + s + ' pixels'" />
+            <figcaption>{{ s }} px</figcaption>
+          </figure>
+        }
+      </div>
+      @if (details()) {
+        <p class="details" data-testid="fav-details">{{ details() }}</p>
+      }
+    } @else {
+      <p data-testid="fav-default">Uses the platform default icon.</p>
+    }
+
+    <label class="upload" for="fav-file">
+      {{ previewUrl() ? 'Replace the icon' : 'Upload an icon' }}
+      <input #file id="fav-file" type="file" data-testid="fav-file"
+             accept=".png,.ico,.gif,.webp,image/png,image/x-icon,image/vnd.microsoft.icon,image/gif,image/webp"
+             [disabled]="busy()" aria-describedby="fav-rules" (change)="upload(file)" />
+    </label>
+    <p id="fav-rules" class="rules">
+      PNG, ICO, GIF or WebP, square, 16 to 512 px, up to {{ maxKb }} KB. SVG is not accepted.
+      A PNG is also used as the icon when the site is added to an iPhone home screen.
+    </p>
+
+    @if (previewUrl()) {
+      <button type="button" data-testid="fav-reset" [disabled]="busy()" (click)="reset()">
+        {{ confirmingReset() ? 'Click again to use the platform default' : 'Use the platform default' }}
+      </button>
+    }
+
+    @if (notice()) {
+      <p class="notice" role="status" data-testid="fav-notice">{{ notice() }}</p>
+    }
+  </section>
+}
