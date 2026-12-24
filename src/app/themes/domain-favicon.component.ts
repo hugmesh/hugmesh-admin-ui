@@ -113,7 +113,15 @@ export class DomainFaviconComponent implements OnInit, OnDestroy {
   /** The host this console is open on (a field so a spec can set it). */
   host = location.hostname;
 
-  async ngOnInit(): Promise<void> {
+  private started?: Promise<void>;
+
+  /** Runs once, however often it is called: a second call gets the first call's promise. */
+  ngOnInit(): Promise<void> {
+    this.started ??= this.start();
+    return this.started;
+  }
+
+  private async start(): Promise<void> {
     this.loading.set(true);
     try {
       const list = (await this.bff.listDomains()).map((d) => d.clusterDomain).filter((d) => !!d);

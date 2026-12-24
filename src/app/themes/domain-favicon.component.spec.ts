@@ -62,9 +62,10 @@ describe('DomainFaviconComponent', () => {
     fixture = TestBed.createComponent(DomainFaviconComponent);
     c = fixture.componentInstance;
     c.host = host;
-    // The first change detection runs ngOnInit (once); wait for its BFF calls to settle.
+    // The first change detection starts ngOnInit; calling it again returns that same run,
+    // so this waits for its BFF calls without starting a second one.
     fixture.detectChanges();
-    await fixture.whenStable();
+    await c.ngOnInit();
     fixture.detectChanges();
   }
 
