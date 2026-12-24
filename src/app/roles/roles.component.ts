@@ -67,11 +67,6 @@ export class RolesComponent {
       unlocks: 'Reach the games surfaces.' },
     { role: 'ROLE_ASSISTANT', label: 'AI assistant', group: 'Platform access',
       unlocks: 'Use the AI assistant where this mesh runs one. Some meshes open it to every member.' },
-    { role: 'ROLE_TUBE', label: 'My Tube', group: 'Platform access',
-      unlocks: 'Use the YouTube subscription archive (/tube), where this mesh runs it.' },
-    { role: 'ROLE_OWNCAST', label: 'Live streaming', group: 'Platform access',
-      unlocks: 'Set up their own live stream (/owncast), where this mesh runs it. Making it '
-             + 'public also needs a broadcast grant, given in the Live Stream console.' },
 
     { role: 'ROLE_MATRIX_EXTERNAL_CLIENT', label: 'Own Matrix client', group: 'Connect your own client',
       unlocks: 'Connect a native Matrix app (Element, FluffyChat, …) directly to this '
