@@ -1303,6 +1303,40 @@ export class BffService {
     return r.ok ? r.json() : [];
   }
 
+  // ── domain favicon (hugmesh-generator#1587, admin-bff #292): a domain's browser tab icon ──
+  //   GET    /bff/admin/domains/{clusterDomain}/favicon → the icon's bytes; 404 when the domain
+  //                                                      has none and is on the platform default
+  //   PUT    /bff/admin/domains/{clusterDomain}/favicon ← the file itself as the body → FaviconInfo
+  //   DELETE /bff/admin/domains/{clusterDomain}/favicon → 204, back to the platform default
+  // The BFF reads the type from the bytes and decides who may touch which domain (a domain's
+  // admin their own, a superadmin any): 403 here means "not yours", never "does not exist".
+
+  /** The domain's own icon, or null when it uses the platform default. */
+  async faviconGet(clusterDomain: string): Promise<Blob | null> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(clusterDomain)}/favicon`,
+      { credentials: 'include', cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw await this.bffError(r);
+    return r.blob();
+  }
+
+  /** Upload a new icon. Sent as raw bytes (not a form, not base64): the BFF sniffs the type. */
+  async faviconSet(clusterDomain: string, file: Blob): Promise<FaviconInfo> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(clusterDomain)}/favicon`, {
+      method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, credentials: 'include',
+      body: file,
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return r.json();
+  }
+
+  /** Remove the domain's icon, so it shows the platform default again. Idempotent. */
+  async faviconClear(clusterDomain: string): Promise<void> {
+    const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(clusterDomain)}/favicon`,
+      { method: 'DELETE', credentials: 'include' });
+    if (!r.ok) throw await this.bffError(r);
+  }
+
   // ── theme policy (hugmesh-generator#1583): who may pick which theme, per domain / role / member ──
   async themePolicyRules(domain: string): Promise<ThemePolicyRuleView[]> {
     const r = await fetch(`${CFG.bff}/bff/admin/theme-policy/${encodeURIComponent(domain)}`,
@@ -2497,6 +2531,18 @@ export interface BackupJobEvent {
 }
 
 // ── ArgoCD DTOs (mirror the BFF proxy's flattened ArgoCD shapes) ──────
+/** What admin-bff answers after storing a favicon (`FaviconInfo`): never the bytes. */
+export interface FaviconInfo {
+  clusterDomain: string;
+  /** The type read from the file: image/png, image/x-icon, image/gif or image/webp. */
+  contentType: string;
+  /** Pixels (an ICO's largest entry). */
+  width: number;
+  height: number;
+  bytes: number;
+  etag: string;
+}
+
 export type ThemePolicyScope = 'domain' | 'role' | 'member';
 export interface ThemePolicyRuleView {
   domain: string; scope: ThemePolicyScope; subject: string;

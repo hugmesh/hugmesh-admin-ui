@@ -1,0 +1,27 @@
+@use '../../styles/tokens' as t;
+
+:host { display: block; padding: 1rem; }
+h2 { margin: 0 0 0.25rem; }
+h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.hint, .rules, .details {
+  // --hug-text-muted, not t.$muted: #777 measured 2.78:1 on the shell's panel.
+  color: var(--hug-text-muted, #a8acc4);
+  max-width: 60ch;
+}
+.hint { margin: 0 0 0.5rem; }
+.back { margin: 0 0 1rem; a { color: inherit; text-decoration: underline; } }
+.row { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0 1rem; flex-wrap: wrap; }
+.card {
+  border: 1px solid var(--hug-border, #{t.$mid});
+  border-radius: t.$radius-card;
+  padding: 0.75rem 1rem;
+  max-width: 40rem;
+}
+.previews { display: flex; align-items: flex-end; gap: 1.25rem; margin: 0 0 0.5rem; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+figure img { image-rendering: pixelated; background: var(--hug-panel, transparent); }
+figcaption { font-size: 0.8rem; color: var(--hug-text-muted, #a8acc4); }
+.upload { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.75rem 0 0.25rem; }
+.rules { font-size: 0.9rem; margin: 0 0 0.75rem; }
+.error { color: t.$pastel-rose; font-weight: 600; }
+.notice { color: t.$pastel-mint; }
