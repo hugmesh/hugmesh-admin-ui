@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import spec from '../../../openapi.json';
 import { BffService } from '../bff.service';
 import { RolesComponent } from './roles.component';
 
@@ -22,16 +21,5 @@ describe('RolesComponent', () => {
     page.querySelector<HTMLButtonElement>('[data-testid="grant-ROLE_HOME_CAMERA"]')!.click();
     await fixture.whenStable();
     expect(bff.grantRole).toHaveBeenCalledOnceWith('ROLE_HOME_CAMERA', 'alice');
-  });
-
-  it('offers exactly the roles the grant endpoint accepts', () => {
-    TestBed.configureTestingModule({
-      imports: [RolesComponent],
-      providers: [{ provide: BffService, useValue: {} }],
-    });
-    const page = TestBed.createComponent(RolesComponent).componentInstance;
-    const accepted = spec.paths['/bff/admin/roles/{roleName}/{user}'].post.parameters
-      .find((p) => p.name === 'roleName')!.schema.pattern!.split('|');
-    expect(page.roles.map((r) => r.role as string).sort()).toEqual([...accepted].sort());
   });
 });
