@@ -7,6 +7,22 @@
   </p>
 
   <form (ngSubmit)="create()" novalidate aria-labelledby="mt-add-heading">
+    <fieldset class="mt-signin">
+      <legend>How they sign in</legend>
+      <label><input type="radio" name="signIn" value="password" [(ngModel)]="signIn" data-testid="mt-signin-password" /> A password I give them</label>
+      <label><input type="radio" name="signIn" value="google" [(ngModel)]="signIn" data-testid="mt-signin-google" /> Their Google account</label>
+      <label><input type="radio" name="signIn" value="discord" [(ngModel)]="signIn" data-testid="mt-signin-discord" /> Their Discord account</label>
+    </fieldset>
+    <p *ngIf="signIn !== 'password'" class="intro" data-testid="mt-invite-note">
+      They are invited to register themselves with {{ signIn === 'google' ? 'Google' : 'Discord' }} on the sign-in page, so no
+      account or password is made here. Give them roles afterwards, in “Give or take a role”.
+    </p>
+    <ng-container *ngIf="signIn !== 'password'">
+      <label for="mt-handle">{{ signIn === 'google' ? 'Their Google (Gmail) address' : 'Their Discord username' }}</label>
+      <input id="mt-handle" data-testid="mt-handle" name="handle" [(ngModel)]="handle" autocomplete="off" />
+    </ng-container>
+
+    <ng-container *ngIf="signIn === 'password'">
     <label for="mt-username">Username (3–31 characters: a–z, 0–9, “-”)</label>
     <input id="mt-username" data-testid="mt-username" name="username" [(ngModel)]="username" autocomplete="off"
            [attr.aria-invalid]="createError() ? 'true' : null" [attr.aria-describedby]="createError() ? 'mt-create-error' : null" />
@@ -17,8 +33,9 @@
     <label for="mt-password">First password (12–128 characters; empty = generate one)</label>
     <input id="mt-password" data-testid="mt-password" name="password" type="password" [(ngModel)]="password"
            autocomplete="new-password" />
+    </ng-container>
 
-    <fieldset *ngIf="allowed().length">
+    <fieldset *ngIf="allowed().length && signIn === 'password'">
       <legend>Roles you may give (everyone also gets the member role)</legend>
       <label *ngFor="let r of allowed()" class="mt-role">
         <input type="checkbox" [name]="'role-' + r" [(ngModel)]="chosen[r]" [attr.data-testid]="'mt-role-' + r" />
@@ -26,9 +43,17 @@
       </label>
     </fieldset>
 
-    <button type="submit" data-testid="mt-create" [disabled]="busy() || !username.trim()">Add member</button>
+    <button type="submit" data-testid="mt-create"
+            [disabled]="busy() || (signIn === 'password' ? !username.trim() : !(handle.trim() || (signIn === 'google' && email.trim())))">
+      {{ signIn === 'password' ? 'Add member' : 'Send invite' }}
+    </button>
     <span *ngIf="createError()" id="mt-create-error" class="field-error" role="alert" data-testid="mt-create-error">{{ createError() }}</span>
   </form>
+
+  <p *ngIf="invited() as i" role="status" aria-live="polite" data-testid="mt-invited">
+    Invited <strong>{{ i.value }}</strong>. They register with {{ i.provider === 'google' ? 'Google' : 'Discord' }} on the
+    sign-in page; once they have, give them roles below.
+  </p>
 
   <p *ngIf="created() as c" role="status" aria-live="polite" data-testid="mt-created">
     Created <strong>{{ c.username }}</strong> with {{ c.roles.join(', ') }}.

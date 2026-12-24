@@ -6,7 +6,8 @@ import { MfaStepUpDialogComponent } from './mfa/mfa-step-up-dialog.component';
 import { isStepUpRequiredError } from './mfa/step-up-error';
 
 /**
- * Add a member with a first password, reset an existing member's password, and give or take a role. Admins, superadmins and moderators use the same
+ * Add a member with a first password, or invite them to register with their Google or Discord account,
+ * reset an existing member's password, and give or take a role. Admins, superadmins and moderators use the same
  * endpoints; admin-bff decides which roles each may hand out. The new member must change the password at first
  * sign-in. A refusal that asks for a fresh MFA opens the platform's challenge in place and repeats the request.
  */
@@ -26,9 +27,15 @@ export class MembersComponent implements OnInit {
   readonly roleDone = signal('');
   readonly created = signal<{ username: string; password: string | null; roles: string[] } | null>(null);
   readonly resetError = signal('');
+  /** Set after a Google or Discord invite: the person registers themselves on the sign-in page. */
+  readonly invited = signal<{ provider: 'google' | 'discord'; value: string } | null>(null);
   readonly reset = signal<{ username: string; password: string | null } | null>(null);
   readonly challenge = signal<null | { action: string; retry: () => Promise<void> }>(null);
 
+  /** How the new member signs in: a first password you hand over, or their own Google / Discord account. */
+  signIn: 'password' | 'google' | 'discord' = 'password';
+  /** The Google address or Discord username to invite (when signIn is not 'password'). */
+  handle = '';
   username = '';
   email = '';
   password = '';
@@ -43,7 +50,29 @@ export class MembersComponent implements OnInit {
     this.role = this.allowed()[0] ?? '';
   }
 
+  /** Google needs the person's Gmail address, Discord their username; the invite lets them register themselves. */
+  invite(): Promise<void> {
+    const provider = this.signIn === 'discord' ? 'discord' : 'google';
+    const value = this.handle.trim().toLowerCase() || (provider === 'google' ? this.email.trim().toLowerCase() : '');
+    return this.run('invite a member', this.createError, async () => {
+      this.invited.set(null);
+      this.created.set(null);
+      if (!value) {
+        throw new Error(provider === 'google' ? 'Enter their Google (Gmail) address.' : 'Enter their Discord username.');
+      }
+      const list = await this.bff.invite(provider === 'google' ? 'email' : 'discord', value);
+      const saved = (provider === 'google' ? list.emails : list.discord).map((v) => v.toLowerCase());
+      if (!saved.includes(value)) {
+        throw new Error('The invite was not saved. Check the address and try again.');
+      }
+      this.invited.set({ provider, value });
+      this.handle = '';
+    });
+  }
+
   create(): Promise<void> {
+    if (this.signIn !== 'password') return this.invite();
+    this.invited.set(null);
     const roles = this.allowed().filter((r) => this.chosen[r]);
     return this.run('add a member', this.createError, async () => {
       this.created.set(null);
