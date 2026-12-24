@@ -65,6 +65,8 @@ export class RolesComponent {
       unlocks: 'Use Mastodon through this mesh (/social/mastodon).' },
     { role: 'ROLE_GAMES', label: 'Games access', group: 'Platform access',
       unlocks: 'Reach the games surfaces.' },
+    { role: 'ROLE_ASSISTANT', label: 'AI assistant', group: 'Platform access',
+      unlocks: 'Use the AI assistant where this mesh runs one. Some meshes open it to every member.' },
 
     { role: 'ROLE_MATRIX_EXTERNAL_CLIENT', label: 'Own Matrix client', group: 'Connect your own client',
       unlocks: 'Connect a native Matrix app (Element, FluffyChat, …) directly to this '
