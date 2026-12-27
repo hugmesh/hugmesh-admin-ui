@@ -36,6 +36,7 @@ import { MemberDefaultsComponent } from './member-defaults.component';
 import { PublicPagesEditorComponent } from './content-edit/public-pages-editor.component';
 import { ShellOptionsEditorComponent } from './content-edit/shell-options-editor.component';
 import { AppSettingsEditorComponent } from './content-edit/app-settings-editor.component';
+import { GitHubConnectionComponent } from './content-edit/github-connection.component';
 import { FederationComponent } from './federation.component';
 import { GamesServicesComponent } from './games-services/games-services.component';
 import { AnubisAdminComponent } from './anubis-admin.component';
@@ -230,6 +231,8 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'superadmin/pages', component: PublicPagesEditorComponent, canActivate: [superadminGuard] },
   { path: 'superadmin/shell-options', component: ShellOptionsEditorComponent, canActivate: [superadminGuard] },
   { path: 'superadmin/app-settings', component: AppSettingsEditorComponent, canActivate: [superadminGuard] },
+  // The editors' GitHub organisation, repositories, mode and token check (generator #1609 phase 3; read-only).
+  { path: 'superadmin/github', component: GitHubConnectionComponent, canActivate: [superadminGuard] },
   { path: 'members', component: MembersComponent },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'member-defaults', component: MemberDefaultsComponent },
