@@ -1,0 +1,122 @@
+<section data-testid="gh-view" aria-labelledby="gh-heading">
+  <h2 id="gh-heading">GitHub connection</h2>
+  <p>
+    The GitHub organisation and repositories that the <strong>Public pages</strong>, <strong>Menu &amp; greeter</strong>
+    and <strong>App settings</strong> editors save to, and whether their access token works. The check only reads
+    from GitHub; it never changes anything there. The token itself is never shown.
+  </p>
+
+  <div class="toolbar">
+    @if (domains().length) {
+      <label for="gh-domain">Domain</label>
+      <select id="gh-domain" data-testid="gh-domain" [value]="domain()" (change)="pickDomain($any($event.target).value)">
+        @for (d of domains(); track d) { <option [value]="d">{{ d }}</option> }
+      </select>
+    }
+    <button type="button" data-testid="gh-recheck" [disabled]="checking()" (click)="run()">Check again</button>
+  </div>
+
+  @if (checking() && !check()) {
+    <p role="status" data-testid="gh-checking">Checking the connection…</p>
+  }
+  @if (error()) {
+    <p role="alert" class="form-error" data-testid="gh-error">{{ error() }}</p>
+  }
+
+  @if (check(); as c) {
+    <p data-testid="gh-state" role="status">
+      @switch (state()) {
+        @case ('connected') { <span class="state ok">Connected.</span> The token can read and push to every repository and open pull requests. }
+        @case ('problem') { <span class="state bad">Not working.</span> The editors are set to open pull requests, but the check below found a problem. }
+        @case ('local') { <span class="state">No GitHub needed.</span> This deployment saves edits to a local folder. }
+        @case ('off') { <span class="state">Not connected.</span> Editing from the web is off on this deployment. }
+      }
+    </p>
+
+    <dl class="facts" data-testid="gh-facts">
+      <dt>Organisation</dt>
+      <dd data-testid="gh-org">{{ org() ?? 'None set' }}</dd>
+      <dt>Editor mode</dt>
+      <dd data-testid="gh-mode">{{ modeLabels[c.mode] ?? c.mode }}</dd>
+      <dt>Access token</dt>
+      <dd data-testid="gh-token">
+        @if (c.credential.present) { Set, from {{ sourceLabels[c.credential.source] ?? c.credential.source }}. }
+        @else { Not set. }
+        @if (c.credential.problem) { <span class="problem" data-testid="gh-token-problem">{{ c.credential.problem }}</span> }
+      </dd>
+    </dl>
+
+    <table class="repos" data-testid="gh-repos">
+      <caption class="visually-hidden">Token check for each repository</caption>
+      <thead>
+        <tr>
+          <th scope="col">Used for</th><th scope="col">Repository</th><th scope="col">Read</th>
+          <th scope="col">Push</th><th scope="col">Pull requests</th><th scope="col">What to fix</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of c.repos; track r.use) {
+          <tr [attr.data-testid]="'gh-repo-' + r.use">
+            <th scope="row">{{ useLabel(r.use) }}</th>
+            <td>
+              @if (r.repo) { <code>{{ r.repo }}</code> } @else { None set }
+              @if (pullsLink(r.repo); as link) {
+                <br /><a [href]="link" target="_blank" rel="noopener noreferrer" [attr.data-testid]="'gh-pulls-' + r.use">Proposed changes (pull requests)</a>
+              }
+            </td>
+            <td>{{ answer(r, 'read') }}</td>
+            <td>{{ answer(r, 'push') }}</td>
+            <td>{{ answer(r, 'pullRequests') }}</td>
+            <td>
+              @if (r.ok) { Nothing. }
+              @else if (r.problem) { <span class="problem" [attr.data-testid]="'gh-problem-' + r.use">{{ r.problem }}</span> }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <p class="hint">
+      Pages made under <strong>Write a live page</strong> on Public pages are kept by the mesh itself and need no
+      GitHub, whatever the mode.
+    </p>
+  }
+
+  <section aria-labelledby="gh-token-heading" data-testid="gh-guide">
+    <h3 id="gh-token-heading">Making the access token</h3>
+    <p>Use a <strong>fine-grained</strong> personal access token, made on GitHub:</p>
+    <ol class="steps">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">New fine-grained token</a> on GitHub.</li>
+      <li><strong>Resource owner:</strong> the organisation{{ org() ? ' ' + org() : '' }}, not your own account.</li>
+      <li>
+        <strong>Repository access:</strong> Only select repositories, and pick
+        @if (repoNames().length) {
+          @for (n of repoNames(); track n; let last = $last) { <code>{{ n }}</code>@if (!last) { and } }.
+        } @else {
+          the pages repository and the settings repository.
+        }
+      </li>
+      <li><strong>Permissions:</strong> Contents, read and write; Pull requests, read and write. GitHub adds Metadata, read-only, by itself.</li>
+      <li>
+        If the organisation must approve tokens, ask an owner to approve it on the
+        @if (policyLink(); as p) {
+          <a [href]="p" target="_blank" rel="noopener noreferrer" data-testid="gh-policy">organisation's token policy page</a>.
+        } @else {
+          organisation's token policy page (Settings, Personal access tokens).
+        }
+      </li>
+      <li>
+        Put the token in the cluster secret <code>admin-bff-contentedit-token</code> under the key <code>token</code>
+        (in the Docker lane, in the token file the Studio asked for), then restart the admin service. Never put it in a
+        config file.
+      </li>
+    </ol>
+    <h3>Disconnecting</h3>
+    <p>
+      Revoke the token on GitHub, in your
+      <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer">fine-grained tokens</a>;
+      it stops working at once and this check then says GitHub refused it. Then delete the
+      <code>admin-bff-contentedit-token</code> secret and restart the admin service.
+    </p>
+  </section>
+</section>

@@ -1603,6 +1603,20 @@ export class BffService {
     return (await r.json()) as ContentChange;
   }
 
+  /**
+   * The page editors' GitHub connection and token check (admin-bff PR 301, generator #1609
+   * phase 2): the editor mode, whether a token is present and where it came from (never its
+   * value), and, for the pages and settings repositories, whether the token can read, push and
+   * use pull requests, with a plain reason when it cannot. Read-only at GitHub. {@code domain}
+   * picks the pages repository when it is chosen per domain.
+   */
+  async contentEditorsCheck(domain?: string): Promise<ContentEditorsCheck> {
+    const q = domain ? `?domain=${encodeURIComponent(domain)}` : '';
+    const r = await fetch(`${CFG.bff}/bff/admin/content-editors/check${q}`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentEditorsCheck;
+  }
+
   // ── Default service roles for new members (/bff/admin/member-defaults) ───────
   async memberDefaults(): Promise<MemberDefaults> {
     const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
@@ -3809,6 +3823,19 @@ export interface ShellOptionsView {
   menuPlacements: MenuPlacement[]; mode: string;
 }
 export interface ContentChange { applied: boolean; mode: string; reference: string; }
+/** Where the page editors' token came from: the cluster secret, a token file (Docker lane), or none. */
+export type ContentEditorsTokenSource = 'secret' | 'file' | 'none';
+/** One repository in the page editors' token check. `push` is null when GitHub did not say. */
+export interface ContentEditorsRepoCheck {
+  use: 'pages' | 'settings' | string; repo: string; checked: boolean; read: boolean;
+  push: boolean | null; pullRequests: boolean; ok: boolean; problem: string;
+}
+/** GET /bff/admin/content-editors/check. */
+export interface ContentEditorsCheck {
+  mode: string; domain?: string;
+  credential: { present: boolean; source: ContentEditorsTokenSource | string; problem: string };
+  repos: ContentEditorsRepoCheck[]; ok: boolean;
+}
 export interface AppAttributeRow {
   key: string; label?: string; type: string; default?: unknown; choices?: string[];
   min?: number; max?: number; help?: string;
