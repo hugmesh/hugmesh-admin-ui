@@ -1604,6 +1604,29 @@ export class BffService {
   }
 
   /**
+   * Home and building management's domain (hugmesh-generator#1643, home BFF
+   * /bff/home/admin/settings): the one domain whose addresses the building app answers on,
+   * or null for every domain. An administrator reads it; only a superadmin may change it
+   * ({@code canChange}). The home BFF sits behind the same gateway, so the call is same-origin.
+   * A 404, 502 or 503 means the home service is not running on this mesh.
+   */
+  async homeSettings(): Promise<HomeSettings> {
+    const r = await fetch(`${CFG.bff}/bff/home/admin/settings`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as HomeSettings;
+  }
+
+  /** Choose the building app's domain (SUPERADMIN). {@code null} or "" means every domain. */
+  async setHomeHostDomain(hostDomain: string | null): Promise<HomeSettings> {
+    const r = await fetch(`${CFG.bff}/bff/home/admin/settings/host-domain`, {
+      method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hostDomain: hostDomain || null }),
+    });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as HomeSettings;
+  }
+
+  /**
    * The page editors' GitHub connection and token check (admin-bff PR 301, generator #1609
    * phase 2): the editor mode, whether a token is present and where it came from (never its
    * value), and, for the pages and settings repositories, whether the token can read, push and
@@ -3823,6 +3846,15 @@ export interface ShellOptionsView {
   menuPlacements: MenuPlacement[]; mode: string;
 }
 export interface ContentChange { applied: boolean; mode: string; reference: string; }
+/** GET /bff/home/admin/settings (home BFF, hugmesh-generator#1643). */
+export interface HomeSettings {
+  /** The domain the building app answers on; null means every domain. */
+  hostDomain: string | null;
+  /** Whose sign-ins the app serves: "default" is the mesh's own sign-in. */
+  signInDomain: string;
+  /** Whether this session may change hostDomain (a superadmin). */
+  canChange: boolean;
+}
 /** Where the page editors' token came from: the cluster secret, a token file (Docker lane), or none. */
 export type ContentEditorsTokenSource = 'secret' | 'file' | 'none';
 /** One repository in the page editors' token check. `push` is null when GitHub did not say. */
