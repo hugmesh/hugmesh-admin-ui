@@ -1,0 +1,6 @@
+.hint { opacity: .8; }
+.form-error { color: #ff8a8a; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .5rem 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }

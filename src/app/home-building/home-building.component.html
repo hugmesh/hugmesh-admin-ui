@@ -1,0 +1,60 @@
+<section data-testid="home-view" aria-labelledby="home-heading">
+  <h2 id="home-heading">Home and buildings</h2>
+  <p>
+    Home and building management is switched on for one domain. The mesh runs one Home Assistant, so the
+    building app answers on that domain's addresses (the domain and every name under it). On any other
+    domain it says it is not switched on there. Rooms, buildings and who may use them are managed in the
+    building app itself.
+  </p>
+
+  @if (loading()) {
+    <p role="status" data-testid="home-loading">Reading the setting…</p>
+  }
+  @if (missing()) {
+    <p role="status" data-testid="home-missing">
+      Home and building management is not running on this mesh. Switch the <strong>home</strong> service on
+      for a domain in the Studio, or build with <code>--optional-services home --home-domain &lt;domain&gt;</code>.
+    </p>
+  }
+  @if (error()) {
+    <p role="alert" class="form-error" data-testid="home-error">{{ error() }}</p>
+  }
+
+  @if (settings(); as s) {
+    <dl class="facts" data-testid="home-facts">
+      <dt>Switched on for</dt>
+      <dd data-testid="home-domain">
+        @if (s.hostDomain) { {{ s.hostDomain }} }
+        @else { Every domain (no one domain has been chosen) }
+      </dd>
+      <dt>Signs people in with</dt>
+      <dd data-testid="home-sign-in">
+        @if (s.signInDomain === 'default') { The mesh's own sign-in }
+        @else { The {{ s.signInDomain }} sign-in }
+      </dd>
+    </dl>
+    @if (link(); as href) {
+      <p><a data-testid="home-link" [href]="href" target="_blank" rel="noopener">Open the building app on {{ s.hostDomain }}</a></p>
+    }
+
+    @if (s.canChange) {
+      <div class="toolbar">
+        <label for="home-pick">Domain</label>
+        <select id="home-pick" data-testid="home-pick" [value]="picked()" (change)="pick($any($event.target).value)">
+          <option [value]="everyDomain">Every domain</option>
+          @for (d of choices(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+        <button type="button" data-testid="home-save" [disabled]="saving() || !changed()" (click)="save()">Save</button>
+      </div>
+      <p class="hint">
+        A change reaches every copy of the home service within about 30 seconds. People who have the
+        building app open on the old domain are told it is not switched on there any more.
+      </p>
+    } @else {
+      <p class="hint" data-testid="home-readonly">Only a superadmin can choose the domain.</p>
+    }
+    @if (saved()) {
+      <p role="status" data-testid="home-saved">{{ saved() }}</p>
+    }
+  }
+</section>
