@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BffService, ThemePolicyOutcome, ThemePolicyRuleView, ThemePolicyScope } from '../bff.service';
 import { THEME_PRESETS } from './theme-catalogue';
+import { ThemePreviewComponent } from './theme-preview.component';
 
 /** The one-line description of what a rule does, shared by the table and the specs. */
 export function describeRule(r: Pick<ThemePolicyRuleView, 'allowed' | 'forced' | 'defaultTheme'>): string {
@@ -24,7 +25,7 @@ export const PRECEDENCE = 'A forced theme on a member beats one on a role, which
 @Component({
   selector: 'hug-theme-policy',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ThemePreviewComponent],
   templateUrl: './theme-policy.component.html',
   styleUrl: './theme-policy.component.scss',
 })
@@ -53,6 +54,10 @@ export class ThemePolicyComponent implements OnInit {
   readonly previewRoles = signal('USER');
   readonly previewMember = signal('');
   readonly outcome = signal<ThemePolicyOutcome | null>(null);
+
+  /** The theme the rule being edited would put members on: the forced one, else the one they start on. */
+  readonly editedTheme = computed(() => this.forced() || this.defaultTheme());
+  readonly labelOf = (id: string): string => THEME_PRESETS.find((p) => p.id === id)?.label ?? id;
 
   readonly subjectNeeded = computed(() => this.scope() !== 'domain');
   readonly problem = computed(() => {

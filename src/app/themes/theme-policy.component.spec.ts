@@ -115,4 +115,25 @@ describe('ThemePolicyComponent', () => {
     expect(t).toContain('calm');
     expect(t).toContain('cannot change it');
   });
+
+  it('shows how the forced or starting theme looks while a rule is edited', () => {
+    expect(el().querySelector('[data-testid="policy-preview"]')).toBeNull();
+    c.defaultTheme.set('ocean');
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="policy-preview"]')!.textContent).toContain('Ocean');
+    expect(el().querySelector('[data-testid="policy-preview"] hug-theme-preview')).not.toBeNull();
+    c.forced.set('trans');
+    fixture.detectChanges();
+    expect(c.editedTheme()).toBe('trans');
+    expect(el().querySelector('[data-testid="policy-preview"]')!.textContent).toContain('forces it on');
+  });
+
+  it('shows how the theme a member would get looks', async () => {
+    bff.themePolicyResolve.and.resolveTo({ theme: 'trans', forced: false, source: 'member', allowedAll: true, allowed: [] });
+    c.domain.set('brandx');
+    await c.preview();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="preview-outcome"]')!.textContent).toContain('Transgender');
+    expect(el().querySelector('[data-testid="preview-outcome-look"]')).not.toBeNull();
+  });
 });

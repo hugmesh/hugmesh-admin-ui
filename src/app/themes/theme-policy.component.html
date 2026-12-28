@@ -72,6 +72,11 @@
     </select>
   </label>
 
+  <div *ngIf="editedTheme() as t" data-testid="policy-preview">
+    <p class="hint">How {{ labelOf(t) }} looks to the members this rule {{ forced() ? 'forces it on' : 'starts on it' }}:</p>
+    <hug-theme-preview [theme]="t" />
+  </div>
+
   <p *ngIf="problem()" class="hint" data-testid="policy-problem">{{ problem() }}</p>
   <button type="button" (click)="save()" [disabled]="!!problem()" data-testid="policy-save">Save rule</button>
 </fieldset>
@@ -87,8 +92,9 @@
   </label>
   <button type="button" (click)="preview()" [disabled]="!domain().trim()" data-testid="preview-run">Show what they get</button>
   <p *ngIf="outcome() as o" role="status" data-testid="preview-outcome">
-    They get <strong>{{ o.theme }}</strong>{{ o.forced ? ', and cannot change it' : '' }}
+    They get <strong>{{ labelOf(o.theme) }}</strong>{{ o.forced ? ', and cannot change it' : '' }}
     (from the {{ o.source }} rule).
     {{ o.allowedAll ? 'They may pick any theme.' : 'They may pick: ' + o.allowed.join(', ') + '.' }}
   </p>
+  <hug-theme-preview *ngIf="outcome() as o" [theme]="o.theme" data-testid="preview-outcome-look" />
 </fieldset>

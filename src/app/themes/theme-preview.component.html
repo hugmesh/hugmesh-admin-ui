@@ -1,0 +1,30 @@
+<div class="preview" data-testid="theme-preview" [attr.data-theme]="theme()">
+  <label class="ramp">Shown in
+    <select [value]="mode()" (change)="mode.set($any($event.target).value)" data-testid="preview-ramp">
+      <option *ngFor="let r of ramps" [value]="r" [selected]="r === mode()">{{ rampLabel(r) }}</option>
+    </select>
+  </label>
+
+  <p *ngIf="unknown()" class="hint" data-testid="preview-unknown">
+    There is no preview for "{{ theme() }}". Members given it see the domain's own theme instead.
+  </p>
+  <p *ngIf="failed()" class="hint" role="alert" data-testid="preview-failed">The preview could not be drawn. Try again.</p>
+
+  <div #frame class="frame" [hidden]="!tokens()" role="img"
+       [attr.aria-label]="'How ' + label() + ' looks to members, ' + rampLabel(mode())" data-testid="preview-frame">
+    <div class="stripes" *ngIf="stripes()" aria-hidden="true"></div>
+    <div class="bar" aria-hidden="true"><span class="brand">{{ label() }}</span><span class="menu">Profile</span></div>
+    <div class="card" aria-hidden="true">
+      <p class="title">Welcome back</p>
+      <p class="muted">Body text and quieter text, as members read them.</p>
+      <p><a class="link">A link</a></p>
+      <span class="field">A text field</span>
+      <span class="button">Save</span>
+    </div>
+  </div>
+
+  <p *ngIf="contrast() as k" class="contrast" data-testid="preview-contrast">
+    Contrast with the page: text {{ ratio(k.text) }}, quieter text {{ ratio(k.muted) }}, links {{ ratio(k.link) }}.
+    <strong *ngIf="k.text < 4.5 || k.muted < 4.5 || k.link < 4.5" data-testid="preview-low">Below 4.5:1, the WCAG AA level for text.</strong>
+  </p>
+</div>
