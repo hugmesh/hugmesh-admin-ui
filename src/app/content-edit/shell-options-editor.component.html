@@ -1,7 +1,7 @@
 <section data-testid="so-view" aria-labelledby="so-heading">
   <h2 id="so-heading">Menu &amp; greeter</h2>
   <p>
-    How a domain's web shell is laid out. Saving proposes a <strong>pull request</strong>; nothing changes
+    How a domain's web shell is laid out, and where it offers the home app. Saving proposes a <strong>pull request</strong>; nothing changes
     until it is merged. A narrow screen always keeps the top bar.
   </p>
   <label for="so-domain">Domain</label>
@@ -20,6 +20,24 @@
             {{ labels[p] }}
           </label>
         }
+      </fieldset>
+      <fieldset class="row" aria-describedby="so-home-hint">
+        <legend>Home and building app</legend>
+        @for (h of v.homeAppPlacements ?? homePlacements; track h) {
+          <label class="choice">
+            <input type="radio" name="so-home" [value]="h" [attr.data-testid]="'so-home-' + h"
+                   [checked]="homeApp() === h" (change)="homeApp.set(h)" />
+            {{ homeLabels[h] }}
+          </label>
+        }
+        <span id="so-home-hint" class="hint" data-testid="so-home-hint">
+          @switch (homeHost()) {
+            @case (undefined) { Shown only to people with a room, and only where the home service is installed. }
+            @case (null) { The home app answers on every domain of this mesh. }
+            @case (domain()) { The home app answers on this domain. }
+            @default { The home app answers on {{ homeHost() }}, not on this domain, so "Not offered" keeps people here from a page that does not open. }
+          }
+        </span>
       </fieldset>
       <div class="row">
         <label for="so-greeter">Public greeter</label>

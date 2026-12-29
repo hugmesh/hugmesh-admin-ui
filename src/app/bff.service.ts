@@ -1579,10 +1579,11 @@ export class BffService {
     return (await r.json()) as ShellOptionsView;
   }
 
-  async proposeShellOptions(domain: string, publicGreeter: boolean, menuPlacement: MenuPlacement): Promise<ContentChange> {
+  async proposeShellOptions(domain: string, publicGreeter: boolean, menuPlacement: MenuPlacement,
+                            homeApp: HomeAppPlacement): Promise<ContentChange> {
     const r = await fetch(`${CFG.bff}/bff/admin/domains/${encodeURIComponent(domain)}/shell-options`, {
       method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'include',
-      body: JSON.stringify({ publicGreeter, menuPlacement }),
+      body: JSON.stringify({ publicGreeter, menuPlacement, homeApp }),
     });
     if (!r.ok) throw await this.bffError(r);
     return (await r.json()) as ContentChange;
@@ -3841,9 +3842,16 @@ export interface LivePageEntry {
 }
 export interface LivePagesView { pages: LivePageEntry[]; prefer: Record<string, string>; }
 export type MenuPlacement = 'top' | 'left' | 'right' | 'bottom';
+/** Where a domain offers the Home and building app (hugmesh-generator#1643): the profile menu only
+ *  (the default), the main menu bar too, or nowhere on this domain. The host shell's own list. */
+export type HomeAppPlacement = 'profile' | 'menu' | 'hidden';
+export const HOME_APP_PLACEMENTS: HomeAppPlacement[] = ['profile', 'menu', 'hidden'];
 export interface ShellOptionsView {
   domain: string; publicGreeter: boolean; menuPlacement: MenuPlacement;
   menuPlacements: MenuPlacement[]; mode: string;
+  /** Absent from an admin BFF that predates it; read as 'profile'. */
+  homeApp?: HomeAppPlacement;
+  homeAppPlacements?: HomeAppPlacement[];
 }
 export interface ContentChange { applied: boolean; mode: string; reference: string; }
 /** GET /bff/home/admin/settings (home BFF, hugmesh-generator#1643). */
