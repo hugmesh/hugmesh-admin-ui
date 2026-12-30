@@ -14,14 +14,13 @@ export const KIND_HELP: Record<string, string> = {
   media_nsfw: 'Mark media from this server as sensitive',
   followers_only: 'Make posts from this server followers-only',
   forbid: 'Block: refuse this server',
-  allow: 'Allow-list: only listed servers may federate',
+  allow: 'Allow-list: no longer used, remove it',
 };
 
 /**
  * Federation console (ADMIN): for each service, which remote servers it federates with, allow/block
  * rules, relays and who changed what. Statuses are honest: a rule is "applied" only when the service
- * confirmed it; Matrix changes are "pending" until the homeserver config is re-rendered and it
- * restarts. Every change goes through the BFF's step-up gate and is audited. Results are inline
+ * confirmed it; a Matrix block is "pending" until the homeserver has restarted with it. Every change goes through the BFF's step-up gate and is audited. Results are inline
  * text, never a dialog.
  */
 @Component({

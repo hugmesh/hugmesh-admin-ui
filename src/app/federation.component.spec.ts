@@ -133,7 +133,7 @@ describe('FederationComponent', () => {
   });
 
   it('only offers relays for a service that has them', async () => {
-    bff.federationOverview.and.resolveTo(overview({ service: 'matrix', kinds: ['forbid', 'allow'], supportsRelays: false }));
+    bff.federationOverview.and.resolveTo(overview({ service: 'matrix', kinds: ['forbid'], supportsRelays: false }));
     const f = create();
     await settle(f);
     expect(q(f, '[data-testid="fed-relay-url"]')).toBeNull();
