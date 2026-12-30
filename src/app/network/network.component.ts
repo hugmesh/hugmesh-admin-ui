@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
@@ -92,6 +92,7 @@ export function formatBytes(n: number | null | undefined): string {
 export class NetworkComponent implements OnInit, OnDestroy {
   private readonly bff = inject(BffService);
   private readonly session = inject(SessionService, { optional: true });
+  private readonly zone = inject(NgZone);
 
   readonly stateWords = NETWORK_STATE_WORDS;
   readonly stateMark = NETWORK_STATE_MARK;
@@ -240,7 +241,11 @@ export class NetworkComponent implements OnInit, OnDestroy {
   private startTimer(): void {
     this.stopTimer();
     if (this.paused()) return;
-    this.timer = setInterval(() => void this.refresh(), NETWORK_REFRESH_MS);
+    // Outside Angular's zone: a repeating timer inside it would keep the app from ever
+    // being stable. The signals the refresh sets still redraw the page.
+    this.zone.runOutsideAngular(() => {
+      this.timer = setInterval(() => void this.refresh(), NETWORK_REFRESH_MS);
+    });
   }
 
   private stopTimer(): void {

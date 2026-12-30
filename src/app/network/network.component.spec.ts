@@ -179,27 +179,31 @@ describe('NetworkComponent (hugmesh-generator#1575)', () => {
   });
 
   it('reads again every 30 seconds until paused, and once more on resume', async () => {
-    jasmine.clock().install();
-    try {
-      await make({});
-      const reads = () => bff.networkView.calls.allArgs().filter((a) => a[0] === 'overview').length;
-      expect(reads()).toBe(1);
-      jasmine.clock().tick(NETWORK_REFRESH_MS + 1);
-      await settle();
-      expect(reads()).toBe(2);
-      (el('net-pause') as HTMLButtonElement).click();
-      fixture.detectChanges();
-      expect(el('net-pause')!.getAttribute('aria-pressed')).toBe('true');
-      expect(el('net-when')!.textContent).toContain('Paused');
-      jasmine.clock().tick(NETWORK_REFRESH_MS * 3);
-      await settle();
-      expect(reads()).toBe(2);
-      (el('net-pause') as HTMLButtonElement).click();
-      await settle();
-      expect(reads()).toBe(3);
-    } finally {
-      jasmine.clock().uninstall();
-    }
+    // Capture the timer instead of faking the clock: a faked clock would also stop the
+    // setTimeout that settle() waits on.
+    const ticks: Array<() => void> = [];
+    const delays: number[] = [];
+    spyOn(window, 'setInterval').and.callFake(((fn: () => void, ms: number) => {
+      ticks.push(fn); delays.push(ms); return ticks.length as unknown as ReturnType<typeof setInterval>;
+    }) as never);
+    const cleared = spyOn(window, 'clearInterval').and.callThrough();
+    await make({});
+    const reads = () => bff.networkView.calls.allArgs().filter((a) => a[0] === 'overview').length;
+    expect(reads()).toBe(1);
+    expect(delays).toEqual([NETWORK_REFRESH_MS]);
+    ticks[0]();
+    await settle();
+    expect(reads()).toBe(2);
+    (el('net-pause') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(cleared).toHaveBeenCalled();
+    expect(el('net-pause')!.getAttribute('aria-pressed')).toBe('true');
+    expect(el('net-when')!.textContent).toContain('Paused');
+    expect(ticks.length).toBe(1);
+    (el('net-pause') as HTMLButtonElement).click();
+    await settle();
+    expect(reads()).toBe(3);
+    expect(ticks.length).toBe(2);
   });
 
   it('downloads each table as CSV', async () => {
