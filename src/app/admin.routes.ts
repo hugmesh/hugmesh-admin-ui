@@ -33,7 +33,6 @@ import { ExtensionPoolsComponent } from './extension-pools.component';
 import { SuperadminDomainsComponent } from './superadmin-domains.component';
 import { OidcProviderRolesComponent } from './oidc-provider-roles.component';
 import { MemberDefaultsComponent } from './member-defaults.component';
-import { DiscordServersComponent } from './discord-servers.component';
 import { PublicPagesEditorComponent } from './content-edit/public-pages-editor.component';
 import { ShellOptionsEditorComponent } from './content-edit/shell-options-editor.component';
 import { AppSettingsEditorComponent } from './content-edit/app-settings-editor.component';
@@ -96,7 +95,6 @@ import { workloadConsoleGuard } from './workload-console.guard';
  *  a subject's FLEET_ADMIN subscription; additionally superadmin-guarded, step-up gated), and
  *  /admin/superadmin/domains (the SUPERADMIN-only Domains console over the domain_registry
  *  brand list — multi-tenancy PR9, additionally superadmin-guarded), and
- *  /admin/discord-servers (let every member of a Discord server join; ADMIN),
  *  /admin/member-defaults (which service roles every NEW member receives by default; ADMIN),
  *  /admin/federation (allow/block remote servers, relays, audit per service; ADMIN), and
  *  /admin/oidc-providers (configure which roles new users auto-receive when registering via
@@ -241,7 +239,6 @@ export const ADMIN_ROUTES: Routes = [
   { path: 'members', component: MembersComponent },
   { path: 'oidc-providers', component: OidcProviderRolesComponent },
   { path: 'member-defaults', component: MemberDefaultsComponent },
-  { path: 'discord-servers', component: DiscordServersComponent },
   { path: 'federation', component: FederationComponent },
   { path: 'desktop', component: DesktopGovernanceComponent },
   { path: 'games-services', component: GamesServicesComponent, canActivate: [gamesServicesGuard] },
