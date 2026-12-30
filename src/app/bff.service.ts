@@ -1641,6 +1641,41 @@ export class BffService {
     return (await r.json()) as ContentEditorsCheck;
   }
 
+  // ── Discord servers whose members may join (/bff/admin/discord-servers) ─────
+  async discordServers(): Promise<DiscordServers> {
+    return this.discordCall('', { method: 'GET' }, 'load the Discord servers');
+  }
+
+  async setDiscordServerOpen(id: string, open: boolean): Promise<DiscordServers> {
+    return this.discordCall(`/${encodeURIComponent(id)}`, { method: open ? 'PUT' : 'DELETE' }, open ? 'open this server' : 'close this server');
+  }
+
+  async announceOnDiscord(id: string, channelId: string, text: string): Promise<void> {
+    await this.discordCall(`/${encodeURIComponent(id)}/announce`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ channelId, text }),
+    }, 'post the message');
+  }
+
+  /** Does the login page of this site offer Discord? Null when that cannot be read. */
+  async discordSignInOffered(): Promise<boolean | null> {
+    try {
+      const r = await fetch(`${CFG.bff}/bff/oauth/providers`, { credentials: 'include' });
+      const ids = r.ok ? ((await r.json()) as { providers?: unknown }).providers : null;
+      return Array.isArray(ids) ? ids.includes('discord') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async discordCall<T>(path: string, init: RequestInit, what: string): Promise<T> {
+    const r = await fetch(`${CFG.bff}/bff/admin/discord-servers${path}`, { ...init, credentials: 'include' });
+    if (!r.ok) {
+      const why = ((await r.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      throw new Error(`Could not ${what}: ${typeof why === 'string' && r.status !== 500 ? why : `HTTP ${r.status}`}.`);
+    }
+    return (r.status === 204 ? undefined : await r.json()) as T;
+  }
+
   // ── Default service roles for new members (/bff/admin/member-defaults) ───────
   async memberDefaults(): Promise<MemberDefaults> {
     const r = await fetch(`${CFG.bff}/bff/admin/member-defaults`, { credentials: 'include' });
@@ -3074,6 +3109,14 @@ export interface RegisterDeviceInput {
 /** One row from oidc_provider_default_roles: a provider name → set of role names
  *  that new users receive when they first register via that identity provider. */
 export interface OidcProviderMapping { provider: string; roles: string[]; }
+
+/** One Discord server the mesh's bot is in, or one that is open but which the bot has left ({@code present} false). */
+export interface DiscordServerRow {
+  id: string; name: string; open: boolean; present: boolean; channels: { id: string; name: string }[];
+}
+export interface DiscordServers {
+  state: 'ok' | 'not-set-up' | 'unreachable'; inviteUrl: string | null; servers: DiscordServerRow[];
+}
 
 // ── Default service roles for new members ────────────────────────────────────
 export interface MemberDefaults {

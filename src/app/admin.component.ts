@@ -75,6 +75,7 @@ export class AdminComponent implements OnInit {
     { path: 'forum', label: 'Forum admin' },
     { path: 'members', label: 'Members (add, reset password, roles)' },
     { path: 'member-defaults', label: 'New member defaults' },
+    { path: 'discord-servers', label: 'Discord servers' },
     { path: 'federation', label: 'Federation' },
     { path: 'oidc-providers', label: 'OIDC provider roles' },
     { path: 'appeals', label: 'Appeals' },

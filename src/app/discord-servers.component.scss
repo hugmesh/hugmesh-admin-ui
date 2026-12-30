@@ -1,0 +1,13 @@
+.discord-servers { max-width: 60rem; }
+.server { border: 1px solid var(--hug-border, #ccc); border-radius: 6px; padding: .75rem; margin: .75rem 0; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap; }
+.head h3 { margin: 0; overflow-wrap: anywhere; }
+.state { opacity: .85; }
+.state.on { font-weight: 600; opacity: 1; }
+.buttons { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
+form { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+label { display: flex; flex-direction: column; gap: .25rem; }
+textarea, select { width: 100%; box-sizing: border-box; font: inherit; }
+.hint { opacity: .8; }
+.error { color: #ff8a8a; }
+.warn { border-left: 3px solid currentColor; padding-left: .75rem; }

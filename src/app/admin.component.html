@@ -52,6 +52,8 @@
     >{{ discordError() }}</span>
   </form>
 
+  <p>To invite everyone in a Discord server at once, use <a routerLink="discord-servers" data-testid="admin-discord-servers-link">Discord servers</a>.</p>
+
   <h3 id="admin-gmail-heading">Gmail</h3>
   <ul data-testid="admin-allowlist" aria-labelledby="admin-gmail-heading">
     <li *ngFor="let e of emails()" [attr.data-email]="e">{{ e }}</li>
