@@ -1,0 +1,132 @@
+<section class="wiki-offline" data-testid="wiki-offline">
+  <h2>Offline wiki</h2>
+  <p class="lead">Members read a copy of the wiki's published pages at <code class="inline">/wiki/offline/</code> on
+    their domain, even while the wiki itself is down. A job builds that copy as a snapshot. Every change here is
+    picked up by the job at its next run.</p>
+
+  @if (isSuperadmin() && domains().length > 1) {
+    <form class="pick" (ngSubmit)="reload()" data-testid="wiki-offline-domain-form">
+      <label><span>Domain</span>
+        <select name="domain" [(ngModel)]="domain" (change)="reload()" data-testid="wiki-offline-domain">
+          <option value="">Pick a domain</option>
+          @for (d of domains(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </label>
+    </form>
+  }
+
+  @if (notInstalled()) {
+    <p class="hint" data-testid="wiki-offline-not-installed">The wiki is not installed on this mesh, so there is no offline copy.</p>
+  }
+  @if (loadError()) {
+    <p class="error" role="alert" data-testid="wiki-offline-load-error">{{ loadError() }}</p>
+  }
+  @if (needsDomain()) {
+    <p class="hint" data-testid="wiki-offline-pick">Pick a domain to see its offline wiki.</p>
+  }
+  @if (actionError()) {
+    <p class="error" role="alert" data-testid="wiki-offline-action-error">Not changed: {{ actionError() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status" data-testid="wiki-offline-notice">{{ notice() }}</p>
+  }
+
+  @if (status(); as s) {
+    <div class="card" data-testid="wiki-offline-status">
+      <h3>Snapshot readers are served</h3>
+      @if (s.lastBuild; as b) {
+        <dl>
+          <dt>Last built</dt><dd data-testid="wiki-offline-built-at">{{ b.builtAt | date: 'medium' }}</dd>
+          <dt>Pages</dt><dd data-testid="wiki-offline-pages">{{ b.pages }} pages, {{ b.attachments }} attachments, {{ size(b.sizeBytes) }}</dd>
+          <dt>Serving now</dt><dd><code data-testid="wiki-offline-current">{{ s.currentFile || b.file }}</code></dd>
+          @if (b.sha256) { <dt>Checksum (SHA-256)</dt><dd><code class="sha">{{ b.sha256 }}</code></dd> }
+        </dl>
+      } @else {
+        <p class="hint" data-testid="wiki-offline-never-built">No snapshot has been built yet.
+          @if (s.publishedPages === 0) { The wiki has no published pages, so there is nothing to build. }</p>
+      }
+      <p class="facts">{{ s.publishedPages }} published pages now; {{ s.publishesSinceAttempt }} published since the job last looked.</p>
+
+      @if (s.lastAttempt; as a) {
+        <p data-testid="wiki-offline-last-attempt">Last check: {{ a.at | date: 'medium' }}.
+          <span [attr.data-outcome]="a.outcome" class="outcome">{{ outcomeWords[a.outcome] || a.outcome }}</span>.</p>
+      }
+      @if (s.lastFailure; as f) {
+        <p class="error" data-testid="wiki-offline-last-failure">Last failure: {{ f.at | date: 'medium' }}: {{ f.reason || 'no reason given' }}.
+          Readers keep the last good snapshot.</p>
+      }
+
+      <p data-testid="wiki-offline-next">
+        @if (!s.schedule.nightly) { The nightly build is off. }
+        @else if (nightlyDue()) { The nightly build is due now and starts {{ pickedUp() }}. }
+        @else if (s.nextScheduledAt) { Next nightly build: {{ s.nextScheduledAt | date: 'medium' }}. }
+      </p>
+      @if (s.rebuildRequestedAt) {
+        <p class="notice" data-testid="wiki-offline-rebuild-waiting">A rebuild asked for at {{ s.rebuildRequestedAt | date: 'shortTime' }} is waiting for the job ({{ pickedUp() }}).</p>
+      }
+      @if (s.rollbackRequestedFile) {
+        <p class="notice" data-testid="wiki-offline-rollback-waiting">A switch to <code class="inline">{{ s.rollbackRequestedFile }}</code> is waiting for the job ({{ pickedUp() }}).</p>
+      }
+      <div class="buttons">
+        <button type="button" class="go" data-testid="wiki-offline-rebuild" [disabled]="busy()" (click)="rebuild()">Rebuild now</button>
+      </div>
+    </div>
+
+    <form class="card schedule" (ngSubmit)="saveSchedule()" data-testid="wiki-offline-schedule">
+      <h3>Schedule and snapshots kept</h3>
+      <label class="check"><input type="checkbox" name="nightly" [(ngModel)]="nightly" data-testid="wiki-offline-nightly" /> Build every night</label>
+      <label><span>At (UTC)</span>
+        <select name="hourUtc" [(ngModel)]="hourUtc" [disabled]="!nightly" data-testid="wiki-offline-hour">
+          @for (h of hours; track h) { <option [ngValue]="h">{{ h < 10 ? '0' + h : h }}:00</option> }
+        </select>
+        <span class="hint">{{ localHour(hourUtc) }} your time</span>
+      </label>
+      <label class="check"><input type="checkbox" name="afterOn" [(ngModel)]="afterOn" data-testid="wiki-offline-after-on" /> Also build after a number of publishes</label>
+      @if (afterOn) {
+        <label><span>Publishes</span>
+          <input type="number" name="afterPublishes" min="1" max="1000" [(ngModel)]="afterPublishes" data-testid="wiki-offline-after" />
+        </label>
+      }
+      <label><span>Snapshots kept</span>
+        <input type="number" name="keep" min="1" max="10" [(ngModel)]="keep" data-testid="wiki-offline-keep" />
+        <span class="hint">Older ones are removed at the next build. The one readers are served is always kept.</span>
+      </label>
+      <div class="buttons">
+        <button type="submit" data-testid="wiki-offline-save" [disabled]="busy() || !scheduleValid()">Save</button>
+      </div>
+    </form>
+
+    <div class="card" data-testid="wiki-offline-snapshots">
+      <h3>Kept snapshots</h3>
+      @if (!snapshots().length) {
+        <p class="hint">None yet.</p>
+      } @else {
+        <table class="snaps">
+          <thead><tr><th>Built</th><th>Pages</th><th>Size</th><th></th></tr></thead>
+          <tbody>
+            @for (snap of snapshots(); track snap.file) {
+              <tr [attr.data-file]="snap.file">
+                <td>{{ snap.builtAt ? (snap.builtAt | date: 'medium') : snap.file }}</td>
+                <td>{{ snap.pages }}</td>
+                <td>{{ size(snap.sizeBytes) }}</td>
+                <td>
+                  @if (snap.current) { <span class="serving">Serving now</span> }
+                  @else { <button type="button" [attr.data-testid]="'wiki-offline-rollback-' + snap.file" [disabled]="busy()" (click)="askRollback(snap.file)">Serve this one…</button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (asking()) {
+        <div class="confirm" data-testid="wiki-offline-rollback-confirm">
+          <p class="warn">{{ rollbackWarning }}</p>
+          <div class="buttons">
+            <button type="button" class="go" data-testid="wiki-offline-rollback-go" [disabled]="busy()" (click)="confirmRollback()">Serve this snapshot</button>
+            <button type="button" data-testid="wiki-offline-rollback-cancel" (click)="cancelRollback()">Cancel</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

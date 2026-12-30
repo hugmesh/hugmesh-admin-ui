@@ -73,6 +73,7 @@ export class AdminComponent implements OnInit {
     { path: 'test-reports', label: 'Test reports' },
     { path: 'image-gen', label: 'Image generation' },
     { path: 'forum', label: 'Forum admin' },
+    { path: 'wiki-offline', label: 'Offline wiki' },
     { path: 'members', label: 'Members (add, reset password, roles)' },
     { path: 'member-defaults', label: 'New member defaults' },
     { path: 'discord-servers', label: 'Discord servers' },
