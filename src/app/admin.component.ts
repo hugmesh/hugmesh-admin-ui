@@ -95,6 +95,7 @@ export class AdminComponent implements OnInit {
     { path: 'extension-pools', label: 'Extension pools' },
     { path: 'domain-capabilities', label: 'Domain capabilities' },
     { path: 'tor-addresses', label: 'Tor addresses' },
+    { path: 'network', label: 'Network' },
     { path: 'home-building', label: 'Home and buildings' },
     { path: 'desktop', label: 'Desktop governance' },
     { path: 'egress-vpn', label: 'Egress VPN', superadminOnly: true },

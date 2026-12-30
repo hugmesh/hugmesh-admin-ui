@@ -1,0 +1,188 @@
+<section class="hug-network" data-testid="network-view" aria-labelledby="net-heading">
+  <h2 id="net-heading">Network</h2>
+  <p class="lead">The live state of this mesh's links: local, VPN, Tor and the service pipes. Nothing here
+    changes a link; the Egress VPN and Tor addresses pages keep those actions.</p>
+
+  <div class="controls">
+    <button type="button" data-testid="net-pause" (click)="togglePause()" [attr.aria-pressed]="paused()">
+      {{ paused() ? 'Resume updates' : 'Pause updates' }}
+    </button>
+    <button type="button" data-testid="net-refresh" (click)="refresh()" [disabled]="loading()">Read now</button>
+    <span class="when" role="status" aria-live="polite" data-testid="net-when">
+      @if (paused()) { Paused. }
+      @else { Updates every 30 seconds. }
+      @if (lastRead(); as t) { Last read {{ t | date: 'medium' }}. }
+    </span>
+  </div>
+
+  @if (loadError()) {
+    <p class="error" role="alert" data-testid="net-error">{{ loadError() }}</p>
+  }
+
+  @if (overview(); as o) {
+    <ul class="strip" data-testid="net-strip" aria-label="Health of each link type">
+      @for (l of o.links; track l.kind) {
+        <li class="link" [attr.data-state]="l.state" [attr.data-testid]="'net-link-' + l.kind">
+          <span class="mark" aria-hidden="true">{{ stateMark[l.state] }}</span>
+          <span class="kind">{{ kindWords[l.kind] }}</span>
+          <span class="state">{{ stateWords[l.state] }}</span>
+          <span class="label">{{ l.label }}</span>
+          <span class="checked">
+            @if (l.lastCheckedAt) { Checked {{ l.lastCheckedAt | date: 'medium' }} }
+            @else { Never checked }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="tabs" role="tablist" aria-label="Network views">
+    @for (t of tabs; track t) {
+      <button type="button" role="tab" [attr.data-tab]="t" [attr.data-testid]="'net-tab-' + t"
+              [id]="'net-tab-' + t" [attr.aria-selected]="tab() === t" [attr.aria-controls]="'net-panel-' + t"
+              [attr.tabindex]="tab() === t ? 0 : -1" (click)="select(t)" (keydown)="onTabKey($event, t)">
+        {{ tabLabel(t) }}
+        @if (linkFor()[t]; as l) { <span class="tab-state">({{ stateWords[l.state] }})</span> }
+      </button>
+    }
+  </div>
+
+  @if (tab() === 'vpn') {
+    <div class="panel" role="tabpanel" id="net-panel-vpn" aria-labelledby="net-tab-vpn" data-testid="net-panel-vpn">
+      @if (vpn(); as v) {
+        <h3>Mesh VPN devices</h3>
+        @if (v.headscale.connected) {
+          @if (v.headscale.items.length) {
+            <table data-testid="net-peers">
+              <caption>Devices on the mesh VPN, as its server sees them</caption>
+              <thead><tr><th scope="col">Device</th><th scope="col">Domain</th><th scope="col">Online</th>
+                <th scope="col">Last seen</th><th scope="col">Key expires</th><th scope="col">Addresses</th></tr></thead>
+              <tbody>
+                @for (p of v.headscale.items; track $index) {
+                  <tr>
+                    <td>{{ p.hostname || '—' }} @if (!p.registered) { <span class="hint">(not registered)</span> }</td>
+                    <td>{{ p.domain || '—' }}</td>
+                    <td>{{ p.online === true ? 'Online' : p.online === false ? 'Offline' : 'Not said' }}</td>
+                    <td>{{ p.lastSeen ? (p.lastSeen | date: 'medium') : '—' }}</td>
+                    <td>{{ p.expiry ? (p.expiry | date: 'mediumDate') : 'Does not expire' }}</td>
+                    <td><code>{{ p.addresses.join(', ') || '—' }}</code></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <button type="button" class="csv" data-testid="net-peers-csv"
+                    (click)="download('mesh-vpn-devices.csv', peersCsv(v.headscale.items))">Download as CSV</button>
+          } @else {
+            <p class="empty">The mesh VPN server lists no devices for this view.</p>
+          }
+        } @else {
+          <p class="not-connected" data-testid="net-peers-off"><strong>Not connected.</strong> {{ v.headscale.reason }}</p>
+        }
+
+        <h3>Egress VPN tunnels</h3>
+        @if (v.tunnels.connected) {
+          <table data-testid="net-tunnels">
+            <caption>Each node's egress VPN tunnel, as the node last reported it</caption>
+            <thead><tr><th scope="col">Node</th><th scope="col">Domain</th><th scope="col">State</th>
+              <th scope="col">Interface</th><th scope="col">Last handshake</th><th scope="col">In</th>
+              <th scope="col">Out</th><th scope="col">Reported</th></tr></thead>
+            <tbody>
+              @for (t of v.tunnels.items; track $index) {
+                <tr [attr.data-state]="t.state">
+                  <td>{{ t.hostname || '—' }}</td>
+                  <td>{{ t.domain || '—' }}</td>
+                  <td><span class="mark" aria-hidden="true">{{ stateMark[t.state] }}</span> {{ t.label }}</td>
+                  <td>{{ t.interfaceName || '—' }}</td>
+                  <td>{{ t.lastHandshakeAt ? (t.lastHandshakeAt | date: 'medium') : 'Not reported' }}</td>
+                  <td>{{ formatBytes(t.rxBytes) }}</td>
+                  <td>{{ formatBytes(t.txBytes) }}</td>
+                  <td>{{ t.reportedAt ? (t.reportedAt | date: 'medium') : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <button type="button" class="csv" data-testid="net-tunnels-csv"
+                  (click)="download('egress-vpn-tunnels.csv', tunnelsCsv(v.tunnels.items))">Download as CSV</button>
+        } @else {
+          <p class="not-connected" data-testid="net-tunnels-off"><strong>Not connected.</strong> {{ v.tunnels.reason }}</p>
+        }
+        @if (isSuperadmin()) {
+          <p class="more"><a routerLink="../egress-vpn">Import and assign VPN configs on the Egress VPN page</a></p>
+        }
+      }
+    </div>
+  }
+
+  @if (tab() === 'tor') {
+    <div class="panel" role="tabpanel" id="net-panel-tor" aria-labelledby="net-tab-tor" data-testid="net-panel-tor">
+      @if (tor(); as t) {
+        <h3>Onion addresses</h3>
+        @if (t.onions.connected) {
+          <table data-testid="net-onions">
+            <caption>Whether each onion address answers over Tor, as its node last checked</caption>
+            <thead><tr>
+              @if (isSuperadmin()) { <th scope="col">Node</th> }
+              <th scope="col">Domain</th><th scope="col">Address</th><th scope="col">State</th><th scope="col">Checked</th></tr></thead>
+            <tbody>
+              @for (o of t.onions.items; track $index) {
+                <tr [attr.data-state]="o.state">
+                  @if (isSuperadmin()) { <td>{{ o.hostname || '—' }}</td> }
+                  <td>{{ o.primary ? "The mesh's own" : o.domain }}</td>
+                  <td><code>{{ o.onion }}</code></td>
+                  <td><span class="mark" aria-hidden="true">{{ stateMark[o.state] }}</span> {{ o.label }}</td>
+                  <td>{{ o.checkedAt ? (o.checkedAt | date: 'medium') : 'Never' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <button type="button" class="csv" data-testid="net-onions-csv"
+                  (click)="download('tor-onions.csv', onionsCsv(t.onions.items))">Download as CSV</button>
+        } @else {
+          <p class="not-connected" data-testid="net-onions-off"><strong>Not connected.</strong> {{ t.onions.reason }}</p>
+        }
+
+        @if (isSuperadmin()) {
+          <h3>Tor on each node</h3>
+          @if (t.clients.connected) {
+            <table data-testid="net-clients">
+              <caption>Whether each node's Tor client answered</caption>
+              <thead><tr><th scope="col">Node</th><th scope="col">Tor client</th><th scope="col">Checked</th>
+                <th scope="col">Reported</th></tr></thead>
+              <tbody>
+                @for (c of t.clients.items; track $index) {
+                  <tr>
+                    <td>{{ c.hostname || '(not registered)' }}</td>
+                    <td>{{ c.socksUp === true ? 'Answering' : c.socksUp === false ? 'Not answering' : 'Not said' }}</td>
+                    <td>{{ c.checkedAt ? (c.checkedAt | date: 'medium') : '—' }}</td>
+                    <td>{{ c.reportedAt ? (c.reportedAt | date: 'medium') : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <button type="button" class="csv" data-testid="net-clients-csv"
+                    (click)="download('tor-clients.csv', clientsCsv(t.clients.items))">Download as CSV</button>
+          } @else {
+            <p class="not-connected" data-testid="net-clients-off"><strong>Not connected.</strong> {{ t.clients.reason }}</p>
+          }
+        }
+        <p class="more"><a routerLink="../tor-addresses">Turn Tor on and ask for new addresses on the Tor addresses page</a></p>
+      }
+    </div>
+  }
+
+  @if (tab() === 'local') {
+    <div class="panel" role="tabpanel" id="net-panel-local" aria-labelledby="net-tab-local" data-testid="net-panel-local">
+      @if (local(); as l) {
+        <p class="not-connected" data-testid="net-local-off"><strong>Not connected.</strong> {{ l.source.reason }}</p>
+      }
+    </div>
+  }
+
+  @if (tab() === 'pipes') {
+    <div class="panel" role="tabpanel" id="net-panel-pipes" aria-labelledby="net-tab-pipes" data-testid="net-panel-pipes">
+      @if (pipes(); as p) {
+        <p class="not-connected" data-testid="net-pipes-off"><strong>Not connected.</strong> {{ p.source.reason }}</p>
+      }
+    </div>
+  }
+</section>

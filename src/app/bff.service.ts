@@ -1180,6 +1180,21 @@ export class BffService {
     throw await this.bffError(r);
   }
 
+  // ── Network (hugmesh-generator#1575; BFF /bff/admin/network, read-only) ─────────
+  // GET /bff/admin/network/overview → NetworkOverview (the four link types)
+  // GET /bff/admin/network/vpn      → NetworkVpn (mesh VPN peers + egress tunnels)
+  // GET /bff/admin/network/tor      → NetworkTor (onion reachability + Tor clients)
+  // GET /bff/admin/network/local    → NetworkPending (no source yet)
+  // GET /bff/admin/network/pipes    → NetworkPending (no source yet)
+  // A SUPERADMIN sees every node; a domain ADMIN only their own domain's (the BFF scopes it).
+
+  /** One of the Network page's read views. */
+  async networkView<K extends keyof NetworkViewMap>(view: K): Promise<NetworkViewMap[K]> {
+    const r = await fetch(`${CFG.bff}/bff/admin/network/${view}`, { credentials: 'include' });
+    if (r.ok) return (await r.json()) as NetworkViewMap[K];
+    throw await this.bffError(r);
+  }
+
   // ── Egress-VPN console (SUPERADMIN-only, BFF /bff/admin/egress-vpn) ────────────
   // Admins/superadmins import provider-downloaded VPN configs (ProtonVPN WireGuard
   // .conf first-class; OpenVPN .ovpn fallback) that mesh NODES use for OUTGOING /
@@ -3849,6 +3864,56 @@ export interface TorNodeView {
   configGeneration?: number;
   lastReportedAt?: string | null;
   reportCount?: number;
+}
+
+/** A link's state on the Network page's health strip (admin-bff NetworkViews). */
+export type NetworkState = 'up' | 'degraded' | 'down' | 'not-connected';
+
+/** One link type on the health strip. */
+export interface NetworkLink {
+  kind: 'local' | 'vpn' | 'tor' | 'pipes';
+  state: NetworkState;
+  label: string;
+  lastCheckedAt?: string | null;
+}
+
+export interface NetworkOverview { checkedAt: string; links: NetworkLink[] }
+
+/** A source a view reads from: whether it answered, why not, and what it said. */
+export interface NetworkSource<T> { connected: boolean; reason?: string | null; items: T[] }
+
+export interface NetworkPeer {
+  hostname?: string | null; domain?: string | null; registered: boolean; online?: boolean | null;
+  lastSeen?: string | null; expiry?: string | null; addresses: string[];
+}
+
+export interface NetworkTunnel {
+  hostname?: string | null; domain?: string | null; state: NetworkState; label: string; outcome: string;
+  interfaceName?: string | null; lastHandshakeAt?: string | null; rxBytes?: number | null;
+  txBytes?: number | null; reportedAt?: string | null;
+}
+
+export interface NetworkVpn { checkedAt: string; headscale: NetworkSource<NetworkPeer>; tunnels: NetworkSource<NetworkTunnel> }
+
+export interface NetworkOnion {
+  hostname?: string | null; domain?: string | null; primary: boolean; onion: string; state: NetworkState;
+  label: string; checkedAt?: string | null;
+}
+
+export interface NetworkTorClient {
+  hostname?: string | null; socksUp?: boolean | null; checkedAt?: string | null; reportedAt?: string | null;
+}
+
+export interface NetworkTor { checkedAt: string; onions: NetworkSource<NetworkOnion>; clients: NetworkSource<NetworkTorClient> }
+
+export interface NetworkPending { checkedAt: string; source: NetworkSource<unknown> }
+
+export interface NetworkViewMap {
+  overview: NetworkOverview;
+  vpn: NetworkVpn;
+  tor: NetworkTor;
+  local: NetworkPending;
+  pipes: NetworkPending;
 }
 
 /** The answer to a new-address request (admin-bff TorRotationResult). */
