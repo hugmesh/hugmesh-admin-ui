@@ -1180,6 +1180,47 @@ export class BffService {
     throw await this.bffError(r);
   }
 
+  // ── Offline wiki (hugmesh-generator#1607; BFF /bff/admin/wiki/offline → wiki-bff) ────
+  // GET  /bff/admin/wiki/offline[?targetDomain=]  → WikiOfflineStatus
+  // POST /bff/admin/wiki/offline/rebuild          {targetDomain?} → WikiOfflineStatus
+  // PUT  /bff/admin/wiki/offline/schedule         WikiOfflineScheduleUpdate → WikiOfflineStatus
+  // POST /bff/admin/wiki/offline/rollback         {file, targetDomain?} → WikiOfflineStatus
+  // An ADMIN always gets their own brand; a SUPERADMIN names one (wiki-bff decides). A 404
+  // with code wiki_not_installed means the mesh has no wiki; 503 wiki_unreachable means
+  // wiki-bff did not answer.
+
+  /** The brand's offline wiki: last build, schedule, waiting requests, kept snapshots. */
+  async wikiOfflineStatus(targetDomain?: string): Promise<WikiOfflineStatus> {
+    const q = targetDomain ? `?targetDomain=${encodeURIComponent(targetDomain)}` : '';
+    const r = await fetch(`${CFG.bff}/bff/admin/wiki/offline${q}`, { credentials: 'include' });
+    if (r.ok) return (await r.json()) as WikiOfflineStatus;
+    throw await this.bffError(r);
+  }
+
+  /** Rebuild now: the snapshot job builds the brand at its next run. */
+  async wikiOfflineRebuild(targetDomain?: string): Promise<WikiOfflineStatus> {
+    return this.wikiOfflineSend('POST', '/rebuild', targetDomain ? { targetDomain } : {});
+  }
+
+  /** Save the nightly hour (UTC) or turn it off, the publish trigger, and the snapshots kept. */
+  async wikiOfflineSaveSchedule(update: WikiOfflineScheduleUpdate): Promise<WikiOfflineStatus> {
+    return this.wikiOfflineSend('PUT', '/schedule', update);
+  }
+
+  /** Serve a kept snapshot again (the job switches readers at its next run). */
+  async wikiOfflineRollback(file: string, targetDomain?: string): Promise<WikiOfflineStatus> {
+    return this.wikiOfflineSend('POST', '/rollback', targetDomain ? { file, targetDomain } : { file });
+  }
+
+  private async wikiOfflineSend(method: string, path: string, body: unknown): Promise<WikiOfflineStatus> {
+    const r = await fetch(`${CFG.bff}/bff/admin/wiki/offline${path}`, {
+      method, headers: { 'content-type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    if (r.ok) return (await r.json()) as WikiOfflineStatus;
+    throw await this.bffError(r);
+  }
+
   // ── Egress-VPN console (SUPERADMIN-only, BFF /bff/admin/egress-vpn) ────────────
   // Admins/superadmins import provider-downloaded VPN configs (ProtonVPN WireGuard
   // .conf first-class; OpenVPN .ovpn fallback) that mesh NODES use for OUTGOING /
@@ -3834,6 +3875,63 @@ export interface FleetEntitlement {
   seats?: number | null;
   expiresAt?: string | null;
   updatedAt: string;
+}
+
+/** The offline wiki's last good snapshot (wiki-bff WikiOfflineDto.Build). */
+export interface WikiOfflineBuild {
+  builtAt: string;
+  file: string;
+  pages?: number | null;
+  attachments?: number | null;
+  sizeBytes?: number | null;
+  sha256?: string | null;
+}
+
+/** The snapshot job's last look at a brand. */
+export interface WikiOfflineAttempt {
+  at: string;
+  outcome: 'built' | 'unchanged' | 'failed' | 'rolled_back' | string;
+  durationMs?: number | null;
+}
+
+/** The schedule and retention. */
+export interface WikiOfflineSchedule {
+  nightly: boolean;
+  nightlyHourUtc: number;
+  afterPublishes?: number | null;
+  keepSnapshots: number;
+}
+
+/** Save the schedule and retention; `targetDomain` is honoured for a SUPERADMIN only. */
+export interface WikiOfflineScheduleUpdate extends WikiOfflineSchedule {
+  targetDomain?: string;
+}
+
+/** A kept snapshot on the volume. */
+export interface WikiOfflineSnapshot {
+  file: string;
+  builtAt?: string | null;
+  pages?: number | null;
+  sizeBytes?: number | null;
+  current: boolean;
+}
+
+/** One brand's offline wiki (wiki-bff WikiOfflineDto.Status, hugmesh-generator#1607). */
+export interface WikiOfflineStatus {
+  domain: string;
+  readerPath: string;
+  publishedPages: number;
+  lastBuild?: WikiOfflineBuild | null;
+  currentFile?: string | null;
+  lastAttempt?: WikiOfflineAttempt | null;
+  lastFailure?: { at: string; reason?: string | null } | null;
+  schedule: WikiOfflineSchedule;
+  nextScheduledAt?: string | null;
+  publishesSinceAttempt: number;
+  rebuildRequestedAt?: string | null;
+  rollbackRequestedFile?: string | null;
+  snapshots: WikiOfflineSnapshot[];
+  jobCheckMinutes: number;
 }
 
 /** One Tor node's reported onions (admin-bff TorNodeView), redacted for a domain ADMIN. */
