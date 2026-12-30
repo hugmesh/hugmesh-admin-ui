@@ -47,6 +47,7 @@ import { WorkloadLogsComponent } from './workload-console/workload-logs.componen
 import { WorkloadTerminalComponent } from './workload-console/workload-terminal.component';
 import { CloudBackupsComponent } from './cloud-backups/cloud-backups.component';
 import { TorAddressesComponent } from './tor-addresses/tor-addresses.component';
+import { NetworkComponent } from './network/network.component';
 import { WikiOfflineComponent } from './wiki-offline/wiki-offline.component';
 import { HomeBuildingComponent } from './home-building/home-building.component';
 import { BackingServicesComponent } from './backing-services/backing-services.component';
@@ -224,6 +225,9 @@ export const ADMIN_ROUTES: Routes = [
   // Tor addresses (hugmesh-generator#652): each domain's onion and a new-address request;
   // the BFF scopes it (a domain ADMIN to their own domain, a SUPERADMIN to every domain).
   { path: 'tor-addresses', component: TorAddressesComponent },
+  // Network (hugmesh-generator#1575): the live state of the mesh's links, read-only; the BFF
+  // scopes it (a domain ADMIN to their own domain's nodes, a SUPERADMIN to every node).
+  { path: 'network', component: NetworkComponent },
   // The offline wiki's snapshots: status, Rebuild now, schedule, retention, roll-back (hugmesh-generator#1607).
   { path: 'wiki-offline', component: WikiOfflineComponent },
   // The one domain home and building management is for (generator #1643); a superadmin changes it.
