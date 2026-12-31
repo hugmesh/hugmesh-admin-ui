@@ -1235,13 +1235,15 @@ export class BffService {
   // GET /bff/admin/network/overview → NetworkOverview (the four link types)
   // GET /bff/admin/network/vpn      → NetworkVpn (mesh VPN peers + egress tunnels)
   // GET /bff/admin/network/tor      → NetworkTor (onion reachability + Tor clients)
-  // GET /bff/admin/network/local    → NetworkPending (no source yet)
-  // GET /bff/admin/network/pipes    → NetworkPending (no source yet)
+  // GET /bff/admin/network/local    → NetworkLocal (each node's interfaces and probes)
+  // GET /bff/admin/network/pipes    → NetworkPipes (requests into the core services; SUPERADMIN)
   // A SUPERADMIN sees every node; a domain ADMIN only their own domain's (the BFF scopes it).
+  // Every view but the overview takes ?window=5m|1h|24h (the BFF's default is 1h).
 
-  /** One of the Network page's read views. */
-  async networkView<K extends keyof NetworkViewMap>(view: K): Promise<NetworkViewMap[K]> {
-    const r = await fetch(`${CFG.bff}/bff/admin/network/${view}`, { credentials: 'include' });
+  /** One of the Network page's read views, over a time window (ignored by the overview). */
+  async networkView<K extends keyof NetworkViewMap>(view: K, window?: NetworkWindow): Promise<NetworkViewMap[K]> {
+    const q = window && view !== 'overview' ? `?window=${encodeURIComponent(window)}` : '';
+    const r = await fetch(`${CFG.bff}/bff/admin/network/${view}${q}`, { credentials: 'include' });
     if (r.ok) return (await r.json()) as NetworkViewMap[K];
     throw await this.bffError(r);
   }
@@ -4036,33 +4038,76 @@ export interface NetworkPeer {
   lastSeen?: string | null; expiry?: string | null; addresses: string[];
 }
 
+/** The Network page's time window. */
+export type NetworkWindow = '5m' | '1h' | '24h';
+
+/**
+ * What a time window adds to an item, from the BFF's stored history. Each figure is null when
+ * the history does not say (too few reports yet, or not reported for this kind of item).
+ */
+export interface NetworkHistory {
+  window: NetworkWindow; samples: number; upShare?: number | null; rxBytesPerSec?: number | null;
+  txBytesPerSec?: number | null; errors?: number | null; rttMs?: number | null; lossPct?: number | null;
+}
+
 export interface NetworkTunnel {
   hostname?: string | null; domain?: string | null; state: NetworkState; label: string; outcome: string;
   interfaceName?: string | null; lastHandshakeAt?: string | null; rxBytes?: number | null;
-  txBytes?: number | null; reportedAt?: string | null;
+  txBytes?: number | null; reportedAt?: string | null; history?: NetworkHistory | null;
 }
 
-export interface NetworkVpn { checkedAt: string; headscale: NetworkSource<NetworkPeer>; tunnels: NetworkSource<NetworkTunnel> }
+export interface NetworkVpn {
+  checkedAt: string; window?: NetworkWindow; headscale: NetworkSource<NetworkPeer>; tunnels: NetworkSource<NetworkTunnel>;
+}
 
 export interface NetworkOnion {
   hostname?: string | null; domain?: string | null; primary: boolean; onion: string; state: NetworkState;
-  label: string; checkedAt?: string | null;
+  label: string; checkedAt?: string | null; history?: NetworkHistory | null;
 }
 
 export interface NetworkTorClient {
   hostname?: string | null; socksUp?: boolean | null; checkedAt?: string | null; reportedAt?: string | null;
 }
 
-export interface NetworkTor { checkedAt: string; onions: NetworkSource<NetworkOnion>; clients: NetworkSource<NetworkTorClient> }
+export interface NetworkTor {
+  checkedAt: string; window?: NetworkWindow; onions: NetworkSource<NetworkOnion>; clients: NetworkSource<NetworkTorClient>;
+}
 
-export interface NetworkPending { checkedAt: string; source: NetworkSource<unknown> }
+/** One interface of a node, as it last reported it. */
+export interface NetworkLocalLink {
+  name: string; operState?: string | null; state: NetworkState; label: string; addresses: string[];
+  speedMbps?: number | null; rxBytes?: number | null; txBytes?: number | null; rxErrors?: number | null;
+  txErrors?: number | null; history?: NetworkHistory | null;
+}
+
+/** One probe a node ran: a short ping to its gateway, the admin-bff host or a listed address. */
+export interface NetworkLocalProbe {
+  target: string; kind?: 'gateway' | 'server' | 'operator' | null; peerHostname?: string | null; state: NetworkState;
+  label: string; sent: number; received: number; lossPct: number; rttMs?: number | null; history?: NetworkHistory | null;
+}
+
+/** One node's local network. */
+export interface NetworkNodeLinks {
+  hostname?: string | null; domain?: string | null; state: NetworkState; label: string; checkedAt?: string | null;
+  reportedAt?: string | null; links: NetworkLocalLink[]; probes: NetworkLocalProbe[];
+}
+
+export interface NetworkLocal { checkedAt: string; window?: NetworkWindow; nodes: NetworkSource<NetworkNodeLinks> }
+
+/** One service pipe: requests from the gateway into one core service, over the window. */
+export interface NetworkPipe {
+  id: string; from: string; to: string; state: NetworkState; label: string; requestsPerSec?: number | null;
+  errorRatio?: number | null; meanLatencyMs?: number | null;
+}
+
+export interface NetworkPipes { checkedAt: string; window?: NetworkWindow; pipes: NetworkSource<NetworkPipe> }
 
 export interface NetworkViewMap {
   overview: NetworkOverview;
   vpn: NetworkVpn;
   tor: NetworkTor;
-  local: NetworkPending;
-  pipes: NetworkPending;
+  local: NetworkLocal;
+  pipes: NetworkPipes;
 }
 
 /** The answer to a new-address request (admin-bff TorRotationResult). */
