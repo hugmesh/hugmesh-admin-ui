@@ -3,6 +3,7 @@
 
 export interface DomainThemeRequest {
   decor?: string;
+  effect?: string;
   preset: string;
   primaryHex?: string;
   ramp?: string;

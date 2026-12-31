@@ -4,6 +4,7 @@
 export interface DomainTheme {
   decor?: string;
   domain?: string;
+  effect?: string;
   preset?: string;
   primaryHex?: string;
   ramp?: string;
