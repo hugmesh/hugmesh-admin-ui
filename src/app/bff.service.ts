@@ -1722,42 +1722,6 @@ export class BffService {
     }, 'post the message');
   }
 
-  // ── Chosen people from Discord with a prepared account (/bff/admin/discord-people) ─
-  async discordPeople(server: string): Promise<DiscordPerson[]> {
-    return this.discordPeopleCall(`/servers/${encodeURIComponent(server)}`);
-  }
-
-  async discordPerson(id: string): Promise<DiscordPerson> {
-    return this.discordPeopleCall(`/${encodeURIComponent(id)}`);
-  }
-
-  async discordInvited(): Promise<DiscordInvited[]> {
-    return this.discordPeopleCall('');
-  }
-
-  /** One result per person. Nobody is written to. Asks for a confirmation (step-up) like adding a member. */
-  async prepareDiscordPeople(people: { id: string; username: string }[], roles: string[]):
-      Promise<{ id: string; name: string; username: string; error: string | null }[]> {
-    return this.discordPeopleCall('', 'POST', { people, roles });
-  }
-
-  async writeToDiscordPerson(id: string, text: string): Promise<void> {
-    await this.discordPeopleCall(`/${encodeURIComponent(id)}/message`, 'POST', { text });
-  }
-
-  async withdrawDiscordPerson(id: string): Promise<void> {
-    await this.discordPeopleCall(`/${encodeURIComponent(id)}`, 'DELETE');
-  }
-
-  private async discordPeopleCall<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    const r = await fetch(`${CFG.bff}/bff/admin/discord-people${path}`, {
-      method, credentials: 'include', cache: 'no-store',
-      ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
-    });
-    if (!r.ok) throw await this.bffError(r);
-    return (r.status === 204 ? undefined : await r.json()) as T;
-  }
-
   /** Does the login page of this site offer Discord? Null when that cannot be read. */
   async discordSignInOffered(): Promise<boolean | null> {
     try {
@@ -3215,11 +3179,6 @@ export interface OidcProviderMapping { provider: string; roles: string[]; }
 /** One Discord server the mesh's bot is in, or one that is open but which the bot has left ({@code present} false). */
 export interface DiscordServerRow {
   id: string; name: string; open: boolean; present: boolean; channels: { id: string; name: string }[];
-}
-export interface DiscordPerson { id: string; name: string; username: string }
-/** Somebody with a prepared account; {@code username} is the one here. */
-export interface DiscordInvited {
-  id: string; name: string; username: string; roles: string[]; joined: boolean; messaged: boolean; invitedAt: string;
 }
 export interface DiscordServers {
   state: 'ok' | 'not-set-up' | 'unreachable'; inviteUrl: string | null; servers: DiscordServerRow[];

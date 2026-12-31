@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BffService, DiscordServerRow, DiscordServers } from './bff.service';
-import { DiscordInviteComponent } from './discord-invite.component';
 
 /**
  * "Discord servers" (ADMIN): let everyone in a Discord server join this mesh without inviting them one by one, and
@@ -11,7 +10,7 @@ import { DiscordInviteComponent } from './discord-invite.component';
 @Component({
   selector: 'hug-discord-servers',
   standalone: true,
-  imports: [FormsModule, DiscordInviteComponent],
+  imports: [FormsModule],
   templateUrl: './discord-servers.component.html',
   styleUrl: './discord-servers.component.scss',
 })
