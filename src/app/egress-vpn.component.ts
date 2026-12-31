@@ -53,14 +53,26 @@ export class EgressVpnComponent implements OnInit {
   assignService = '';
   readonly assignError = signal('');
 
+  /** True once the list has loaded: only then may the page say it is empty. */
+  readonly loaded = signal(false);
+  /** Why the list could not be loaded. Empty = no error. */
+  readonly loadError = signal('');
+
   async ngOnInit(): Promise<void> {
     await this.reload();
   }
 
   private async reload(): Promise<void> {
-    const { configs, assignments } = await this.bff.egressVpn();
-    this.configs.set(configs);
-    this.assignments.set(assignments);
+    try {
+      const { configs, assignments } = await this.bff.egressVpn();
+      this.configs.set(configs);
+      this.assignments.set(assignments);
+      this.loaded.set(true);
+      this.loadError.set('');
+    } catch (e) {
+      this.loadError.set(e instanceof Error ? e.message : String(e));
+      return;
+    }
     if (!this.assignConfigId && this.activeConfigs().length) {
       this.assignConfigId = this.activeConfigs()[0].id;
     }

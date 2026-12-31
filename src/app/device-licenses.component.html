@@ -76,6 +76,8 @@
     (dismissed)="onSshStepUpDismissed()"
   ></hug-mfa-step-up-dialog>
 
+  <p *ngIf="loadError()" class="list-error" data-testid="dl-load-error" role="alert">Could not load the devices: {{ loadError() }}</p>
+  <p *ngIf="loaded() && !loadError() && !devices().length" class="list-empty" data-testid="dl-empty">No devices are registered yet. Register one under Pending devices.</p>
   <ul data-testid="dl-devices" aria-label="Registered devices and their SSH operate-licenses">
     <li *ngFor="let d of devices()" [attr.data-device-id]="d.id">
       <strong>{{ d.hostname }}</strong>

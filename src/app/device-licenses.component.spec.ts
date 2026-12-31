@@ -71,9 +71,9 @@ describe('DeviceLicensesComponent', () => {
 
   beforeEach(async () => {
     bff = jasmine.createSpyObj<BffService>('BffService',
-      ['devices', 'grantDeviceLicense', 'grantDomainLicense', 'revokeLicense',
+      ['loadDevices', 'grantDeviceLicense', 'grantDomainLicense', 'revokeLicense',
         'issuedSshKeys', 'issueSshKey', 'downloadSshPrivateKey', 'revokeSshKey']);
-    bff.devices.and.resolveTo(fixtureDevices());
+    bff.loadDevices.and.resolveTo(fixtureDevices());
     bff.issuedSshKeys.and.resolveTo({ deviceId: 'dev-1', enabled: true, issuedKeys: [] });
     await TestBed.configureTestingModule({
       imports: [DeviceLicensesComponent],
@@ -88,7 +88,7 @@ describe('DeviceLicensesComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(bff.devices).toHaveBeenCalledTimes(1);
+    expect(bff.loadDevices).toHaveBeenCalledTimes(1);
     expect(component.devices().length).toBe(2);
     expect(component.deviceId).toBe('dev-1');
     expect(component.domain).toBe('brand-a');
@@ -476,6 +476,38 @@ describe('DeviceLicensesComponent', () => {
       const okNote = el.querySelector('[data-testid="ssh-note-dev-1"]')!;
       expect(okNote.getAttribute('role')).toBe('status');
       expect(okNote.getAttribute('aria-live')).toBe('polite');
+    });
+  });
+
+  describe('an empty list and a failed load', () => {
+    const show = async (): Promise<HTMLElement> => {
+      fixture = TestBed.createComponent(DeviceLicensesComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('says so when there is nothing yet', async () => {
+      bff.loadDevices.and.resolveTo([]);
+      const el = await show();
+      expect(el.querySelector('[data-testid="dl-empty"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="dl-load-error"]')).toBeNull();
+    });
+
+    it('reports a failed load instead of an empty list', async () => {
+      bff.loadDevices.and.rejectWith(new Error('registry is down'));
+      const el = await show();
+      expect(el.querySelector('[data-testid="dl-empty"]')).toBeNull();
+      const alert = el.querySelector('[data-testid="dl-load-error"]')!;
+      expect(alert.getAttribute('role')).toBe('alert');
+      expect(alert.textContent).toContain('registry is down');
+    });
+
+    it('shows neither note when there are rows', async () => {
+      const el = await show();
+      expect(el.querySelector('[data-testid="dl-empty"]')).toBeNull();
+      expect(el.querySelector('[data-testid="dl-load-error"]')).toBeNull();
     });
   });
 });
