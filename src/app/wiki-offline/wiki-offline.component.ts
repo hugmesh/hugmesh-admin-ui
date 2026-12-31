@@ -12,6 +12,19 @@ export const WIKI_OUTCOME_WORDS: Record<string, string> = {
   rolled_back: 'Switched readers to an older snapshot',
 };
 
+/** What the reader said about the domain, in words. not_checked shows nothing. */
+export const WIKI_READER_WORDS: Record<string, string> = {
+  serving: 'Serving members',
+  not_built: 'Waiting for the first snapshot',
+  down: 'Not answering: a snapshot is there but the reader does not serve it',
+  unknown_brand: "Does not know this domain: the reader's list of domains differs from the sign-in list",
+  not_running: 'Not running on this mesh',
+  unreachable: 'Could not be asked',
+};
+
+/** Reader states that need an admin's eyes. */
+export const WIKI_READER_BAD = new Set(['down', 'unknown_brand', 'not_running', 'unreachable']);
+
 /** What the roll-back confirmation says before the second click (never a native confirm()). */
 export const WIKI_ROLLBACK_WARNING =
   'Readers will be served this older snapshot instead of the newest one. It stays until a page is ' +
@@ -46,6 +59,7 @@ export class WikiOfflineComponent implements OnInit {
 
   readonly hours = HOURS;
   readonly outcomeWords = WIKI_OUTCOME_WORDS;
+  readonly readerWords = WIKI_READER_WORDS;
   readonly rollbackWarning = WIKI_ROLLBACK_WARNING;
 
   readonly status = signal<WikiOfflineStatus | null>(null);
@@ -120,6 +134,31 @@ export class WikiOfflineComponent implements OnInit {
     this.afterOn = s.schedule.afterPublishes != null;
     this.afterPublishes = s.schedule.afterPublishes ?? 10;
     this.keep = s.schedule.keepSnapshots;
+  }
+
+  /** The reader's state when it was asked; null when it was not (no health address set). */
+  readerState(): string | null {
+    const r = this.status()?.reader;
+    return r && r.state !== 'not_checked' ? r.state : null;
+  }
+
+  readerBad(): boolean {
+    const r = this.readerState();
+    return !!r && WIKI_READER_BAD.has(r);
+  }
+
+  /** The warning's sentence: how long no rebuild has worked, and why. */
+  alertText(): string {
+    const a = this.status()?.alert;
+    if (!a) return '';
+    const days = a.afterHours % 24 === 0 ? `${a.afterHours / 24} days` : `${a.afterHours} hours`;
+    if (a.kind === 'not_running') {
+      return `The snapshot job has not looked at this domain for over ${days}, so members may be reading an old copy. ` +
+        'Check that the wiki-snapshot job runs.';
+    }
+    return a.since
+      ? `No rebuild has worked for over ${days}. Members still read the last good snapshot.`
+      : 'No rebuild has ever worked for this domain, so members have no offline copy yet.';
   }
 
   /** "within 10 minutes", from how often the job looks for work. */

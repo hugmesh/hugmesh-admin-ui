@@ -154,4 +154,40 @@ describe('WikiOfflineComponent (hugmesh-generator#1607)', () => {
     await make(status(), true, ['brandx']);
     expect(bff.wikiOfflineStatus).toHaveBeenCalledWith('brandx');
   });
+
+  it('shows what the reader said, and nothing when it was not asked', async () => {
+    await make(status({ reader: { state: 'serving', checkedAt: '2026-12-31T12:00:00Z' } }));
+    expect(el('wiki-offline-reader')?.textContent).toContain('Serving members');
+    expect(el('wiki-offline-reader')?.classList.contains('error')).toBeFalse();
+    TestBed.resetTestingModule();
+    await make(status({ reader: { state: 'down', checkedAt: '2026-12-31T12:00:00Z' } }));
+    expect(el('wiki-offline-reader')?.textContent).toContain('Not answering');
+    expect(el('wiki-offline-reader')?.classList.contains('error')).toBeTrue();
+    TestBed.resetTestingModule();
+    await make(status({ reader: { state: 'not_checked', checkedAt: null } }));
+    expect(el('wiki-offline-reader')).toBeNull();
+  });
+
+  it('names the members\' download once a snapshot exists', async () => {
+    await make(status({ downloadPath: '/wiki/offline/download' }));
+    expect(el('wiki-offline-download')?.textContent).toContain('/wiki/offline/download');
+    TestBed.resetTestingModule();
+    await make(status({ downloadPath: '/wiki/offline/download', lastBuild: null }));
+    expect(el('wiki-offline-download')).toBeNull();
+  });
+
+  it('warns when no rebuild has worked for longer than the limit', async () => {
+    await make(status());
+    expect(el('wiki-offline-alert')).toBeNull();
+    TestBed.resetTestingModule();
+    await make(status({ alert: { kind: 'failing', since: '2026-12-28T03:01:00Z', afterHours: 48 } }));
+    expect(el('wiki-offline-alert')?.getAttribute('role')).toBe('alert');
+    expect(el('wiki-offline-alert')?.textContent).toContain('No rebuild has worked for over 2 days');
+    TestBed.resetTestingModule();
+    await make(status({ alert: { kind: 'not_running', since: '2026-12-27T03:01:00Z', afterHours: 30 } }));
+    expect(el('wiki-offline-alert')?.textContent).toContain('has not looked at this domain for over 30 hours');
+    TestBed.resetTestingModule();
+    await make(status({ alert: { kind: 'failing', since: null, afterHours: 48 } }));
+    expect(el('wiki-offline-alert')?.textContent).toContain('No rebuild has ever worked');
+  });
 });
