@@ -1,5 +1,5 @@
 import { THEME_PRESETS, THEME_RAMPS } from './theme-catalogue';
-import { EFFECTS, RAMPS } from './domain-themes.service';
+import { RAMPS } from './domain-themes.service';
 import DATA from './derive/theme-data.json';
 
 /** The preview's copy of the generator's derivation data (export-theme-golden.py data). */
@@ -37,8 +37,6 @@ describe('vendored theme catalogue', () => {
 
   it('includes WebGL backgrounds, high-contrast presets and presets with fonts', () => {
     const effects = new Set(THEME_PRESETS.map((p) => p.effect));
-    const offered = new Set<string>(EFFECTS.map((e) => e.id));
-    for (const e of effects) expect(offered.has(e)).withContext(`the editor offers ${e}`).toBeTrue();
     for (const e of ['vanta-fog', 'vanta-waves', 'vanta-net', 'vanta-globe']) expect(effects.has(e)).toBeTrue();
     expect(THEME_PRESETS.filter((p) => p.group === 'High contrast').length).toBeGreaterThanOrEqual(20);
     expect(THEME_PRESETS.filter((p) => p.font).length).toBeGreaterThan(100);

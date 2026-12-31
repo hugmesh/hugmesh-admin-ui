@@ -1,5 +1,5 @@
 // Step definitions backing features/admin/theme-editor-axes.feature — the domain
-// theme editor's selectable axes (the background effect among them, hugmesh-host-shell#19).
+// theme editor's selectable axes (and hugmesh-host-shell#19's missing effect axis).
 //
 // GET /bff/admin/themes is answered by page.route() with the DomainTheme list shape
 // the store reads (`{ themes: DomainTheme[] }`, themes/domain-themes.service.ts
@@ -51,7 +51,7 @@ Then('the theme editor offers the {string} choice including {string}', async ({}
 });
 
 Then('the theme editor offers a background effect choice with more than one effect', async ({}) => {
-  // Located by its accessible name:
+  // Located by its accessible name, not a testid the feature does not have yet —
   // "effect" is the vocabulary of the issue, host-shell's `--sd-bg-effect` and
   // login-ui's effect catalogue.
   const editor = pageOf(editorOwner).locator('[data-testid="theme-editor"]');
