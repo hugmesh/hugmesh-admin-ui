@@ -201,4 +201,36 @@ describe('DevicePendingComponent', () => {
       expect(el.querySelector<HTMLInputElement>('#dp-domain')!.getAttribute('aria-describedby')).toBe('dp-error');
     });
   });
+
+  describe('an empty list and a failed load', () => {
+    const show = async (): Promise<HTMLElement> => {
+      fixture = TestBed.createComponent(DevicePendingComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('says so when there is nothing yet', async () => {
+      bff.pendingNodes.and.resolveTo([]);
+      const el = await show();
+      expect(el.querySelector('[data-testid="dp-empty"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="dp-load-error"]')).toBeNull();
+    });
+
+    it('reports a failed load instead of an empty list', async () => {
+      bff.pendingNodes.and.rejectWith(new Error('registry is down'));
+      const el = await show();
+      expect(el.querySelector('[data-testid="dp-empty"]')).toBeNull();
+      const alert = el.querySelector('[data-testid="dp-load-error"]')!;
+      expect(alert.getAttribute('role')).toBe('alert');
+      expect(alert.textContent).toContain('registry is down');
+    });
+
+    it('shows neither note when there are rows', async () => {
+      const el = await show();
+      expect(el.querySelector('[data-testid="dp-empty"]')).toBeNull();
+      expect(el.querySelector('[data-testid="dp-load-error"]')).toBeNull();
+    });
+  });
 });

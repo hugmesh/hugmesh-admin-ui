@@ -91,6 +91,8 @@
     >{{ formNotice() }}</span>
   </form>
 
+  <p *ngIf="loadError()" class="list-error" data-testid="dp-load-error" role="alert">Could not load the nodes: {{ loadError() }}</p>
+  <p *ngIf="loaded() && !loadError() && !nodes().length" class="list-empty" data-testid="dp-empty">No nodes are enrolled in headscale yet.</p>
   <ul data-testid="dp-nodes" aria-label="Headscale-enrolled nodes and their registration status">
     <li *ngFor="let n of nodes()" [attr.data-fp]="n.machineKeyFp">
       <strong>{{ n.hostname || n.machineKeyFp }}</strong>

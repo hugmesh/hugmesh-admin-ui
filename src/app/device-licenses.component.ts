@@ -83,8 +83,19 @@ export class DeviceLicensesComponent implements OnInit {
   /** Inline validation message surfaced in a `role=alert` live region. Empty = no error. */
   readonly formError = signal('');
 
+  /** True once the list has loaded: only then may the page say it is empty. */
+  readonly loaded = signal(false);
+  /** Why the list could not be loaded. Empty = no error. */
+  readonly loadError = signal('');
+
   async ngOnInit(): Promise<void> {
-    this.refresh(await this.bff.devices());
+    try {
+      this.refresh(await this.bff.loadDevices());
+      this.loaded.set(true);
+    } catch (e) {
+      this.loadError.set(e instanceof Error ? e.message : String(e));
+      return;
+    }
     // Pre-select the first device and first domain for a faster grant workflow.
     if (!this.deviceId && this.devices().length) this.deviceId = this.devices()[0].id;
     if (!this.domain && this.domains().length) this.domain = this.domains()[0];
