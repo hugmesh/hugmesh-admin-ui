@@ -264,36 +264,4 @@ describe('EgressVpnComponent', () => {
       expect(el.querySelector('[data-testid="ev-assignments"]')!.getAttribute('aria-labelledby')).toBe('ev-assignments-heading');
     });
   });
-
-  describe('an empty list and a failed load', () => {
-    const show = async (): Promise<HTMLElement> => {
-      fixture = TestBed.createComponent(EgressVpnComponent);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      return fixture.nativeElement as HTMLElement;
-    };
-
-    it('says so when there is nothing yet', async () => {
-      bff.egressVpn.and.resolveTo({ configs: [], assignments: [] });
-      const el = await show();
-      expect(el.querySelector('[data-testid="ev-empty"]')).not.toBeNull();
-      expect(el.querySelector('[data-testid="ev-load-error"]')).toBeNull();
-    });
-
-    it('reports a failed load instead of an empty list', async () => {
-      bff.egressVpn.and.rejectWith(new Error('registry is down'));
-      const el = await show();
-      expect(el.querySelector('[data-testid="ev-empty"]')).toBeNull();
-      const alert = el.querySelector('[data-testid="ev-load-error"]')!;
-      expect(alert.getAttribute('role')).toBe('alert');
-      expect(alert.textContent).toContain('registry is down');
-    });
-
-    it('shows neither note when there are rows', async () => {
-      const el = await show();
-      expect(el.querySelector('[data-testid="ev-empty"]')).toBeNull();
-      expect(el.querySelector('[data-testid="ev-load-error"]')).toBeNull();
-    });
-  });
 });

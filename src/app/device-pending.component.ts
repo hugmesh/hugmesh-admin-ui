@@ -51,25 +51,9 @@ export class DevicePendingComponent implements OnInit {
   /** A success line after a register (also role=status). Empty = none. */
   readonly formNotice = signal('');
 
-  /** True once the list has loaded: only then may the page say it is empty. */
-  readonly loaded = signal(false);
-  /** Why the list could not be loaded. Empty = no error. */
-  readonly loadError = signal('');
-
   async ngOnInit(): Promise<void> {
-    await this.reload();
-  }
-
-  /** Load the node list and pick the first unassigned one; a failure is shown, never read as "no nodes". */
-  private async reload(): Promise<void> {
-    try {
-      this.nodes.set(await this.bff.pendingNodes());
-      this.loaded.set(true);
-      this.loadError.set('');
-      this.preselectFirstUnregistered();
-    } catch (e) {
-      this.loadError.set(e instanceof Error ? e.message : String(e));
-    }
+    this.nodes.set(await this.bff.pendingNodes());
+    this.preselectFirstUnregistered();
   }
 
   /** Only UNREGISTERED nodes are assignable (a registered fp already has a residency). */
@@ -114,8 +98,9 @@ export class DevicePendingComponent implements OnInit {
       const saved = await this.bff.registerFromPending(input);
       this.formNotice.set(`Registered ${saved.hostname} in ${saved.domain}.`);
       // Refresh the list (the just-registered fp now shows registered).
+      this.nodes.set(await this.bff.pendingNodes());
       this.physicalOwner = '';
-      await this.reload();
+      this.preselectFirstUnregistered();
     } catch (e) {
       this.formError.set((e as Error)?.message || 'Registration failed.');
     }

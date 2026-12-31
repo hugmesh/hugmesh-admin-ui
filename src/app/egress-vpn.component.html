@@ -137,8 +137,6 @@
 
   <!-- ── Imported configs ─────────────────────────────────────────────────── -->
   <h3 id="ev-configs-heading">Imported configs</h3>
-  <p *ngIf="loadError()" class="list-error" data-testid="ev-load-error" role="alert">Could not load the VPN configs: {{ loadError() }}</p>
-  <p *ngIf="loaded() && !loadError() && !configs().length" class="list-empty" data-testid="ev-empty">No VPN configs have been imported yet.</p>
   <ul data-testid="ev-configs" aria-labelledby="ev-configs-heading">
     <li *ngFor="let c of configs()" [attr.data-config-id]="c.id">
       <strong>{{ c.name }}</strong>
@@ -157,7 +155,6 @@
 
   <!-- ── Active assignments ───────────────────────────────────────────────── -->
   <h3 id="ev-assignments-heading">Active assignments</h3>
-  <p *ngIf="loaded() && !loadError() && !assignments().length" class="list-empty" data-testid="ev-assignments-empty">No node uses a VPN config yet.</p>
   <ul data-testid="ev-assignments" aria-labelledby="ev-assignments-heading">
     <li *ngFor="let a of assignments()" [attr.data-assignment-id]="a.id">
       {{ assignmentTarget(a) }}
