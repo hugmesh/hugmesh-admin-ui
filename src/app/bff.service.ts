@@ -3957,6 +3957,27 @@ export interface WikiOfflineStatus {
   rollbackRequestedFile?: string | null;
   snapshots: WikiOfflineSnapshot[];
   jobCheckMinutes: number;
+  /** Where members download the copy as one file, on the brand's domain. */
+  downloadPath?: string | null;
+  /** The reader's word on this domain just now (hugmesh-generator#1607 item 3). */
+  reader?: WikiOfflineReader | null;
+  /** The job's last look that did not fail. */
+  lastOkAt?: string | null;
+  /** Set when no rebuild has worked for longer than the limit (item 6). */
+  alert?: WikiOfflineAlert | null;
+}
+
+/** serving, not_built, down, unknown_brand, not_running, unreachable or not_checked. */
+export interface WikiOfflineReader {
+  state: string;
+  checkedAt?: string | null;
+}
+
+/** failing: every look since `since` failed; not_running: the job stopped looking. */
+export interface WikiOfflineAlert {
+  kind: string;
+  since?: string | null;
+  afterHours: number;
 }
 
 /** One Tor node's reported onions (admin-bff TorNodeView), redacted for a domain ADMIN. */

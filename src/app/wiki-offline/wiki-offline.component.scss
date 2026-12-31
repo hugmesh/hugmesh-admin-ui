@@ -23,3 +23,4 @@ code.inline { display: inline; }
 .warn { color: var(--hug-warn, #8a4b00); }
 .error { color: var(--hug-error, #b00020); }
 .notice { color: var(--hug-ok, #1b5e20); }
+.alert { border: 1px solid var(--hug-error, #b00020); border-radius: 6px; padding: 0.5rem 0.75rem; color: var(--hug-error, #b00020); }

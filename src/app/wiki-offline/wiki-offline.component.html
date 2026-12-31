@@ -32,6 +32,12 @@
   }
 
   @if (status(); as s) {
+    @if (s.alert) {
+      <p class="alert" role="alert" data-testid="wiki-offline-alert" [attr.data-kind]="s.alert.kind">
+        <strong>Offline copy out of date.</strong> {{ alertText() }}
+        @if (s.alert.since) { Last good check: {{ s.alert.since | date: 'medium' }}. }
+      </p>
+    }
     <div class="card" data-testid="wiki-offline-status">
       <h3>Snapshot readers are served</h3>
       @if (s.lastBuild; as b) {
@@ -44,6 +50,14 @@
       } @else {
         <p class="hint" data-testid="wiki-offline-never-built">No snapshot has been built yet.
           @if (s.publishedPages === 0) { The wiki has no published pages, so there is nothing to build. }</p>
+      }
+      @if (readerState(); as r) {
+        <p data-testid="wiki-offline-reader" [attr.data-state]="r" [class.error]="readerBad()">Reader: {{ readerWords[r] || r }}
+          @if (s.reader?.checkedAt) { <span class="hint">(checked {{ s.reader.checkedAt | date: 'shortTime' }})</span> }</p>
+      }
+      @if (s.downloadPath && s.lastBuild) {
+        <p data-testid="wiki-offline-download">Members can also download the copy as one file at
+          <code class="inline">{{ s.downloadPath }}</code> on their domain, to read in a ZIM reader app such as Kiwix.</p>
       }
       <p class="facts">{{ s.publishedPages }} published pages now; {{ s.publishesSinceAttempt }} published since the job last looked.</p>
 
