@@ -52,9 +52,35 @@ export const DECORS = [
   { id: 'sparkle', label: 'Sparkle', hint: 'Hover "✦", active "✧".' },
 ] as const;
 
+/**
+ * The page's background effect, chosen apart from the preset (`theme.BG_EFFECTS` in the
+ * generator, `--sd-bg-effect` on the page). `theme` means "the preset's own effect".
+ *
+ * The BFF serves this as one token after the stored stylesheet, so changing only the effect
+ * does NOT drop the colours, unlike every other choice here.
+ */
+export const EFFECTS = [
+  { id: 'theme', label: "The theme's own" },
+  { id: 'gradient', label: 'Moving colour gradient' },
+  { id: 'none', label: 'None (still background)' },
+  { id: 'vanta-fog', label: 'Fog (3D)' },
+  { id: 'vanta-waves', label: 'Waves (3D)' },
+  { id: 'vanta-net', label: 'Net (3D)' },
+  { id: 'vanta-globe', label: 'Globe (3D)' },
+  { id: 'canvas-stars', label: 'Stars' },
+  { id: 'canvas-bubbles', label: 'Bubbles' },
+  { id: 'canvas-hearts', label: 'Hearts' },
+  { id: 'canvas-sparkles', label: 'Sparkles' },
+  { id: 'canvas-snow', label: 'Snow' },
+  { id: 'canvas-rain', label: 'Rain' },
+  { id: 'canvas-aurora', label: 'Aurora' },
+  { id: 'canvas-grid', label: 'Grid' },
+] as const;
+
 export type Ramp = (typeof RAMPS)[number];
 export type Style = (typeof STYLES)[number];
 export type Decor = (typeof DECORS)[number]['id'];
+export type Effect = (typeof EFFECTS)[number]['id'];
 
 /** One domain's theme as the editor works with it. */
 export interface ThemeRow extends DomainTheme {
@@ -104,6 +130,12 @@ export class DomainThemesStore {
     return p ? `${p.group}: ${p.label}` : id;
   }
 
+  /** What the preset brings on its own, in words, or '' for a preset this build does not know. */
+  presetEffectLabel(id: string | null | undefined): string {
+    const effect = id ? PRESET_BY_ID.get(id)?.effect : undefined;
+    return EFFECTS.find((e) => e.id === effect)?.label ?? '';
+  }
+
   /** The mesh-default row, if the caller may see it. */
   readonly meshDefault = computed(() => this.themes().find((t) => t.isDefault) ?? null);
 
@@ -134,7 +166,7 @@ export class DomainThemesStore {
   }
 
   async save(domain: string, body: {
-    preset: string; ramp: string; style: string; decor: string;
+    preset: string; ramp: string; style: string; decor: string; effect: string;
     primaryHex?: string; secondaryHex?: string;
   }): Promise<boolean> {
     this.error.set('');
@@ -184,7 +216,7 @@ export class DomainThemesStore {
       return 'Your session is not accepted by the mesh. Sign in again and retry.';
     }
     if (status === 400) {
-      return `The mesh rejected the theme: check the preset, ramp and style. (Could not ${action}.)`;
+      return `The mesh rejected the theme: check the preset, ramp, style and background effect. (Could not ${action}.)`;
     }
     return `Could not ${action}.`;
   }
