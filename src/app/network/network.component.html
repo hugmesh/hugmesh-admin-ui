@@ -8,6 +8,12 @@
       {{ paused() ? 'Resume updates' : 'Pause updates' }}
     </button>
     <button type="button" data-testid="net-refresh" (click)="refresh()" [disabled]="loading()">Read now</button>
+    <div class="windows" role="group" aria-label="Time window" data-testid="net-windows">
+      @for (w of windows; track w) {
+        <button type="button" [attr.data-testid]="'net-window-' + w" [attr.aria-pressed]="window() === w"
+                (click)="setWindow(w)">{{ windowWords[w] }}</button>
+      }
+    </div>
     <span class="when" role="status" aria-live="polite" data-testid="net-when">
       @if (paused()) { Paused. }
       @else { Updates every 30 seconds. }
@@ -85,7 +91,8 @@
             <caption>Each node's egress VPN tunnel, as the node last reported it</caption>
             <thead><tr><th scope="col">Node</th><th scope="col">Domain</th><th scope="col">State</th>
               <th scope="col">Interface</th><th scope="col">Last handshake</th><th scope="col">In</th>
-              <th scope="col">Out</th><th scope="col">Reported</th></tr></thead>
+              <th scope="col">Out</th><th scope="col">Up ({{ windowWords[window()] | lowercase }})</th>
+              <th scope="col">Rate in / out</th><th scope="col">Reported</th></tr></thead>
             <tbody>
               @for (t of v.tunnels.items; track $index) {
                 <tr [attr.data-state]="t.state">
@@ -96,6 +103,8 @@
                   <td>{{ t.lastHandshakeAt ? (t.lastHandshakeAt | date: 'medium') : 'Not reported' }}</td>
                   <td>{{ formatBytes(t.rxBytes) }}</td>
                   <td>{{ formatBytes(t.txBytes) }}</td>
+                  <td>{{ upInWindow(t.history) }}</td>
+                  <td>{{ formatRate(t.history?.rxBytesPerSec) }} / {{ formatRate(t.history?.txBytesPerSec) }}</td>
                   <td>{{ t.reportedAt ? (t.reportedAt | date: 'medium') : '—' }}</td>
                 </tr>
               }
@@ -122,7 +131,8 @@
             <caption>Whether each onion address answers over Tor, as its node last checked</caption>
             <thead><tr>
               @if (isSuperadmin()) { <th scope="col">Node</th> }
-              <th scope="col">Domain</th><th scope="col">Address</th><th scope="col">State</th><th scope="col">Checked</th></tr></thead>
+              <th scope="col">Domain</th><th scope="col">Address</th><th scope="col">State</th>
+              <th scope="col">Reachable ({{ windowWords[window()] | lowercase }})</th><th scope="col">Checked</th></tr></thead>
             <tbody>
               @for (o of t.onions.items; track $index) {
                 <tr [attr.data-state]="o.state">
@@ -130,6 +140,7 @@
                   <td>{{ o.primary ? "The mesh's own" : o.domain }}</td>
                   <td><code>{{ o.onion }}</code></td>
                   <td><span class="mark" aria-hidden="true">{{ stateMark[o.state] }}</span> {{ o.label }}</td>
+                  <td>{{ upInWindow(o.history) }}</td>
                   <td>{{ o.checkedAt ? (o.checkedAt | date: 'medium') : 'Never' }}</td>
                 </tr>
               }
@@ -173,7 +184,71 @@
   @if (tab() === 'local') {
     <div class="panel" role="tabpanel" id="net-panel-local" aria-labelledby="net-tab-local" data-testid="net-panel-local">
       @if (local(); as l) {
-        <p class="not-connected" data-testid="net-local-off"><strong>Not connected.</strong> {{ l.source.reason }}</p>
+        @if (l.nodes.connected) {
+          @for (n of l.nodes.items; track $index) {
+            <section class="node" [attr.data-state]="n.state" [attr.data-testid]="'net-node-' + $index"
+                     [attr.aria-label]="'Node ' + (n.hostname || 'unnamed')">
+              <h3>
+                <span class="mark" aria-hidden="true">{{ stateMark[n.state] }}</span>
+                {{ n.hostname || '—' }} <span class="hint">{{ n.domain ? '(' + n.domain + ')' : '' }}</span>
+              </h3>
+              <p class="node-state">{{ stateWords[n.state] }}: {{ n.label }}.
+                @if (n.reportedAt) { Reported {{ n.reportedAt | date: 'medium' }}. }</p>
+              @if (n.links.length) {
+                <table data-testid="net-links">
+                  <caption>Interfaces on {{ n.hostname || 'this node' }}, with figures for the {{ windowWords[window()] | lowercase }}</caption>
+                  <thead><tr><th scope="col">Interface</th><th scope="col">State</th><th scope="col">Addresses</th>
+                    <th scope="col">Speed</th><th scope="col">In / out</th><th scope="col">Rate in / out</th>
+                    <th scope="col">New errors</th><th scope="col">Up</th></tr></thead>
+                  <tbody>
+                    @for (k of n.links; track k.name) {
+                      <tr [attr.data-state]="k.state">
+                        <td>{{ k.name }}</td>
+                        <td><span class="mark" aria-hidden="true">{{ stateMark[k.state] }}</span> {{ k.label }}</td>
+                        <td><code>{{ k.addresses.join(', ') || '—' }}</code></td>
+                        <td>{{ k.speedMbps ? k.speedMbps + ' Mb/s' : '—' }}</td>
+                        <td>{{ formatBytes(k.rxBytes) }} / {{ formatBytes(k.txBytes) }}</td>
+                        <td>{{ formatRate(k.history?.rxBytesPerSec) }} / {{ formatRate(k.history?.txBytesPerSec) }}</td>
+                        <td>{{ k.history?.errors ?? '—' }}</td>
+                        <td>{{ upInWindow(k.history) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (n.probes.length) {
+                <table data-testid="net-probes">
+                  <caption>Pings from {{ n.hostname || 'this node' }}, with figures for the {{ windowWords[window()] | lowercase }}</caption>
+                  <thead><tr><th scope="col">Target</th><th scope="col">Address</th><th scope="col">Last ping</th>
+                    <th scope="col">Round trip</th><th scope="col">Mean round trip</th><th scope="col">Mean loss</th>
+                    <th scope="col">Answered</th></tr></thead>
+                  <tbody>
+                    @for (q of n.probes; track q.target) {
+                      <tr [attr.data-state]="q.state">
+                        <td>{{ probeKindWords(q) }}</td>
+                        <td><code>{{ q.target }}</code></td>
+                        <td><span class="mark" aria-hidden="true">{{ stateMark[q.state] }}</span> {{ q.label }}
+                          ({{ q.received }} of {{ q.sent }})</td>
+                        <td>{{ formatMs(q.rttMs) }}</td>
+                        <td>{{ formatMs(q.history?.rttMs) }}</td>
+                        <td>{{ q.history?.lossPct === null || q.history?.lossPct === undefined ? '—' : (q.history!.lossPct! | number: '1.0-1') + '%' }}</td>
+                        <td>{{ upInWindow(q.history) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </section>
+          }
+          <div class="csv-row">
+            <button type="button" class="csv" data-testid="net-links-csv"
+                    (click)="download('node-interfaces.csv', linksCsv(l.nodes.items))">Download interfaces as CSV</button>
+            <button type="button" class="csv" data-testid="net-probes-csv"
+                    (click)="download('node-pings.csv', probesCsv(l.nodes.items))">Download pings as CSV</button>
+          </div>
+        } @else {
+          <p class="not-connected" data-testid="net-local-off"><strong>Not connected.</strong> {{ l.nodes.reason }}</p>
+        }
       }
     </div>
   }
@@ -181,7 +256,29 @@
   @if (tab() === 'pipes') {
     <div class="panel" role="tabpanel" id="net-panel-pipes" aria-labelledby="net-tab-pipes" data-testid="net-panel-pipes">
       @if (pipes(); as p) {
-        <p class="not-connected" data-testid="net-pipes-off"><strong>Not connected.</strong> {{ p.source.reason }}</p>
+        @if (p.pipes.connected) {
+          <table data-testid="net-pipes">
+            <caption>Requests from the gateway into each core service, {{ windowWords[window()] | lowercase }}</caption>
+            <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">State</th>
+              <th scope="col">Requests</th><th scope="col">Failed</th><th scope="col">Mean time to answer</th></tr></thead>
+            <tbody>
+              @for (q of p.pipes.items; track q.id) {
+                <tr [attr.data-state]="q.state">
+                  <td>{{ q.from }}</td>
+                  <td>{{ q.to }} <span class="hint"><code>{{ q.id }}</code></span></td>
+                  <td><span class="mark" aria-hidden="true">{{ stateMark[q.state] }}</span> {{ q.label }}</td>
+                  <td>{{ formatPerSec(q.requestsPerSec) }}</td>
+                  <td>{{ formatShare(q.errorRatio) }}</td>
+                  <td>{{ formatMs(q.meanLatencyMs) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <button type="button" class="csv" data-testid="net-pipes-csv"
+                  (click)="download('service-pipes.csv', pipesCsv(p.pipes.items, p.window))">Download as CSV</button>
+        } @else {
+          <p class="not-connected" data-testid="net-pipes-off"><strong>Not connected.</strong> {{ p.pipes.reason }}</p>
+        }
       }
     </div>
   }

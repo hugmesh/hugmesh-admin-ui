@@ -29,6 +29,63 @@
     color: var(--hug-text-muted, var(--hug-text));
   }
 
+  // The time window: three buttons, the pressed one marked by weight and fill as well as
+  // aria-pressed (never colour alone).
+  .windows {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0;
+
+    button {
+      border: 1px solid var(--hug-border);
+      border-radius: 0;
+      padding: 0.3rem 0.6rem;
+      background: transparent;
+      color: var(--hug-text);
+      cursor: pointer;
+
+      &:first-child {
+        border-radius: t.$radius-sm 0 0 t.$radius-sm;
+      }
+
+      &:last-child {
+        border-radius: 0 t.$radius-sm t.$radius-sm 0;
+      }
+
+      & + button {
+        border-left: none;
+      }
+
+      &[aria-pressed='true'] {
+        font-weight: 600;
+        background: var(--hug-accent-soft, transparent);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .node {
+    border: 1px solid var(--hug-border);
+    border-radius: t.$radius-sm;
+    padding: 0.5rem 0.75rem;
+    margin-block: 0.75rem;
+
+    h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .node-state {
+      margin: 0.25rem 0 0;
+    }
+  }
+
+  .csv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
   .error {
     color: var(--hug-error);
   }
