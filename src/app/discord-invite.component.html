@@ -83,6 +83,9 @@
   } @else if (!invited().length) {
     <p data-testid="di-none">Nobody yet.</p>
   }
+  @if (signIn() === false && invited().length) {
+    <p data-testid="di-no-signin">The link works only at an address of this mesh that offers Discord sign-in. Open this page there to send it.</p>
+  }
   <ul class="invited">
     @for (p of invited(); track p.id) {
       <li [attr.data-testid]="'di-invited-' + p.id">
@@ -90,9 +93,9 @@
           {{ p.joined ? 'has joined' : p.messaged ? 'was written to, has not joined' : 'not told yet' }}</span></p>
         @if (!p.joined) {
           <div class="buttons">
-            <button type="button" [attr.data-testid]="'di-copy-' + p.id" [attr.aria-label]="'Copy the link for ' + p.name" [disabled]="!!busy()" (click)="copy(p)">Copy the link</button>
+            <button type="button" [attr.data-testid]="'di-copy-' + p.id" [attr.aria-label]="'Copy the link for ' + p.name" [disabled]="!!busy() || signIn() === false" (click)="copy(p)">Copy the link</button>
             @if (!p.messaged) {
-              <button type="button" [attr.data-testid]="'di-write-' + p.id" [attr.aria-label]="'Invite ' + p.name + ' with a message'" [attr.aria-expanded]="writing() === p.id" [disabled]="!!busy()" (click)="write(p)">Send an invitation…</button>
+              <button type="button" [attr.data-testid]="'di-write-' + p.id" [attr.aria-label]="'Invite ' + p.name + ' with a message'" [attr.aria-expanded]="writing() === p.id" [disabled]="!!busy() || signIn() === false" (click)="write(p)">Send an invitation…</button>
             }
             @if (removing() === p.id) {
               <span role="alert">Remove the unused account too?</span>

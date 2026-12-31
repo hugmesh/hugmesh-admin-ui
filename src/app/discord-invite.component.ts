@@ -32,6 +32,8 @@ export class DiscordInviteComponent implements OnInit {
   private readonly bff = inject(BffService);
 
   readonly servers = input<DiscordServerRow[]>([]);
+  /** False when this address offers no Discord sign-in: a link from here would lead nowhere. */
+  readonly signIn = input<boolean | null>(null);
 
   readonly server = signal('');
   readonly people = signal<DiscordPerson[] | null>(null);

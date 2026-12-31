@@ -95,6 +95,14 @@ describe('DiscordInviteComponent', () => {
     expect(q(`di-write-${NIN}`)).toBeNull();
   });
 
+  it('sends no link from an address without Discord sign-in', async () => {
+    await setup([invited()]);
+    fixture.componentRef.setInput('signIn', false); fixture.detectChanges();
+    expect(q<HTMLButtonElement>(`di-write-${NIN}`).disabled).toBeTrue();
+    expect(q<HTMLButtonElement>(`di-copy-${NIN}`).disabled).toBeTrue();
+    expect(q('di-no-signin')).toBeTruthy();
+  });
+
   it('takes an invitation back after asking, and never one that was used', async () => {
     await setup([invited(), invited({ id: FAR, name: 'Far', joined: true })]);
     expect(q(`di-remove-${FAR}`)).toBeNull();
