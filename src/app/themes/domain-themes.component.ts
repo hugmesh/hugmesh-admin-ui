@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SessionService } from '../session.service';
 import {
-  DomainThemesStore, RAMPS, STYLES, DECORS, ThemeRow, MESH_DEFAULT_SEGMENT,
+  DomainThemesStore, RAMPS, STYLES, DECORS, EFFECTS, ThemeRow, MESH_DEFAULT_SEGMENT,
 } from './domain-themes.service';
 
 /**
@@ -41,6 +41,7 @@ export class DomainThemesComponent implements OnInit {
   readonly ramps = RAMPS;
   readonly styles = STYLES;
   readonly decors = DECORS;
+  readonly effects = EFFECTS;
   readonly meshDefaultSegment = MESH_DEFAULT_SEGMENT;
 
   /** The row being edited (its domain key), or null when the editor is closed. */
@@ -54,6 +55,7 @@ export class DomainThemesComponent implements OnInit {
   readonly draftRamp = signal<string>('dark');
   readonly draftStyle = signal<string>('soft');
   readonly draftDecor = signal<string>('none');
+  readonly draftEffect = signal<string>('theme');
   readonly draftPrimary = signal('');
   readonly draftSecondary = signal('');
 
@@ -87,6 +89,9 @@ export class DomainThemesComponent implements OnInit {
    * True when saving would DROP the stored stylesheet — i.e. the selection changed and
    * this editor cannot supply a replacement. The domain then renders the shipped chrome
    * until the Studio re-renders, which the operator must know BEFORE saving.
+   *
+   * The background effect is left out on purpose: the BFF serves it beside the stylesheet,
+   * so changing it keeps the colours.
    */
   readonly willUnstyle = computed(() => {
     const row = this.current();
@@ -142,6 +147,7 @@ export class DomainThemesComponent implements OnInit {
     this.draftRamp.set(t.ramp ?? 'dark');
     this.draftStyle.set(t.style ?? 'soft');
     this.draftDecor.set(t.decor ?? 'none');
+    this.draftEffect.set(t.effect ?? 'theme');
     this.draftPrimary.set(t.primaryHex ?? '');
     this.draftSecondary.set(t.secondaryHex ?? '');
   }
@@ -180,6 +186,9 @@ export class DomainThemesComponent implements OnInit {
         // OFF, so omitting it would make switching one off indistinguishable from leaving
         // it on and the decorated stylesheet would survive the write.
         decor: this.draftDecor(),
+        // Always sent, 'theme' included: the BFF keeps the stored effect when this is absent,
+        // so 'theme' is the only way back to the preset's own.
+        effect: this.draftEffect(),
         // Omit rather than send blank: absent is the honest encoding of "no override",
         // and the BFF's hex pattern rejects an empty string that is not truly absent.
         ...(this.draftPrimary().trim() ? { primaryHex: this.draftPrimary().trim() } : {}),
@@ -213,5 +222,6 @@ function blankRow(domain: string | null): ThemeRow {
     ramp: 'dark',
     style: 'soft',
     decor: 'none',
+    effect: 'theme',
   } as ThemeRow;
 }

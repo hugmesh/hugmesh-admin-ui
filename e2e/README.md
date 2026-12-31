@@ -43,7 +43,7 @@ with the deepest cross-user and DENY coverage:
 | MUTATION | `features/admin/namespace-access.feature` | Namespace-access console: a domain admin grants a user a namespace; a mod's grant is denied; a cross-domain admin's grant list excludes another brand's grant |
 | MUTATION | `features/admin/role-grant.feature` | `POST/DELETE /bff/admin/roles/{roleName}/{user}`: an admin grants then revokes `ROLE_MATRIX`; a mod's grant POST → 403 |
 | MUTATION | `features/admin/superadmin-domains.feature` | Domains console: a superadmin registers a domain through the console; a domain admin's create POST → 403 |
-| EVERY-FUNCTION | `features/admin/theme-editor-axes.feature` | `@offline` the Themes editor offers the ramp, style and nav-decoration choices; one `@fixme` scenario records the missing background-effect axis (host-shell issue 19) |
+| EVERY-FUNCTION | `features/admin/theme-editor-axes.feature` | `@offline` the Themes editor offers the ramp, style, nav-decoration and background-effect choices (host-shell issue 19) |
 | LAYOUT | `features/admin/phone-width.feature` | `@cluster` at a 390x844 phone the page does not scroll sideways (`scrollWidth` = `clientWidth`) on `/admin/backing-services`, `/admin/domain-capabilities` and `/admin/docs` (api-docs navigator stacked above its pane). Cluster-only: the overflow needs the host shell's routed-view sizing, which the standalone dev shell does not have; the karma spec `src/app/phone-width.spec.ts` is the CI gate |
 
 ## Two lanes: `@offline` (default, runs on `ng serve`) and `@cluster` (dark)
@@ -56,7 +56,7 @@ UI behaviour that needs no backend.
   validation, a client-side heuristic warning, empty or degraded states, a
   disabled control. These carry **no `@cluster` tag**, so the default config
   (`tags: 'not @cluster'`) INCLUDES them, and `npx bddgen` generates the offline
-  lane (currently **17 scenarios in 8 files**, one of them tagged `@fixme`). They
+  lane (currently **17 scenarios in 8 files**). They
   run against the standalone dev shell (`ng serve admin`, which mounts
   `ADMIN_ROUTES` at the root; see `src/app/app.routes.ts`) with `E2E_BASE_URL`
   pointed at it. Every assertion is a real observable state change that fails
