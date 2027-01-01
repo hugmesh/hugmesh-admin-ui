@@ -8,15 +8,6 @@
   display: block;
   padding: 1rem;
 
-  .list-empty {
-    color: var(--hug-text-muted);
-  }
-
-  .list-error {
-    color: var(--hug-error);
-    font-weight: 700;
-  }
-
   .dl-intro {
     color: var(--hug-text-soft, var(--hug-text));
     max-width: 60ch;

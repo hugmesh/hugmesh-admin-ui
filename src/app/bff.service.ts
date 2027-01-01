@@ -908,16 +908,7 @@ export class BffService {
   //   POST   /bff/admin/device-licenses/domains/{domain}/grant  → { devices } (per-DOMAIN license)
   //   DELETE /bff/admin/device-licenses/licenses/{id}           → { devices } (CAS revoke)
 
-  /** All registered devices with owner, domain residency + their active licenses.
-   *  Throws the server's reason when the list cannot be loaded. */
-  async loadDevices(): Promise<DeviceRegistration[]> {
-    const r = await fetch(`${CFG.bff}/bff/admin/device-licenses`, { credentials: 'include' });
-    if (!r.ok) throw await this.bffError(r);
-    return (await r.json()).devices ?? [];
-  }
-
-  /** The device list for a picker: a failed load reads as no devices. A page that says
-   *  "none yet" must use {@link loadDevices}, which reports the failure. */
+  /** All registered devices with owner, domain residency + their active licenses. */
   async devices(): Promise<DeviceRegistration[]> {
     const r = await fetch(`${CFG.bff}/bff/admin/device-licenses`, { credentials: 'include' });
     return r.ok ? (await r.json()).devices : [];
@@ -1149,8 +1140,7 @@ export class BffService {
     const r = await fetch(`${CFG.bff}/bff/admin/device-licenses/pending`, {
       credentials: 'include',
     });
-    if (!r.ok) throw await this.bffError(r);
-    return (await r.json()).nodes ?? [];
+    return r.ok ? (await r.json()).nodes ?? [] : [];
   }
 
   /** Register (assign) a pending headscale-enrolled node. The {@link RegisterDeviceInput.machineKeyFp}
@@ -1294,7 +1284,7 @@ export class BffService {
 
   async egressVpn(): Promise<{ configs: VpnConfigRow[]; assignments: VpnNodeAssignmentRow[] }> {
     const r = await fetch(`${CFG.bff}/bff/admin/egress-vpn`, { credentials: 'include' });
-    if (!r.ok) throw await this.bffError(r);
+    if (!r.ok) return { configs: [], assignments: [] };
     const body = await r.json();
     return { configs: body.configs ?? [], assignments: body.assignments ?? [] };
   }
