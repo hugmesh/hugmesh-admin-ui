@@ -39,14 +39,6 @@ describe('AppSettingsEditorComponent', () => {
     expect(q('as-save')).toBeNull();
   });
 
-  it('offers the home app and the shell, which every domain has', async () => {
-    const offered = Array.from((q('as-app') as HTMLSelectElement).options).map((o) => o.value);
-    expect(offered).toContain('home');
-    expect(offered).toContain('shell');
-    await fixture.componentInstance.pick('app', 'shell'); await flush();
-    expect(bff.appAttributes).toHaveBeenCalledWith('shell', 'a.example');
-  });
-
   it('proposes the edited values and reports the pull request', async () => {
     fixture.componentInstance.set('allow_federation', true);
     bff.proposeAppAttributes.and.resolveTo({ applied: false, mode: 'pull-request', reference: 'https://example.test/pr/2' });

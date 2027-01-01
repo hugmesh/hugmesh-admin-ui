@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { BffService, AppAttributesView } from '../bff.service';
 
 /** The apps that declare settings (the BFF refuses any other name). */
-export const SETTINGS_APPS = ['akkoma', 'tuwunel', 'phpbb', 'games', 'owncast', 'tube', 'character-studio', 'character-forge', 'home', 'shell'];
+export const SETTINGS_APPS = ['akkoma', 'tuwunel', 'phpbb', 'games', 'owncast', 'tube', 'character-studio', 'character-forge'];
 
 /**
  * "App settings" (SUPERADMIN): edit the declared settings of one app for one domain. Only keys
