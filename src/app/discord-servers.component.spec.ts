@@ -19,9 +19,7 @@ describe('DiscordServersComponent', () => {
   const click = async (id: string) => { q(id)!.click(); fixture.detectChanges(); await settle(); };
 
   async function setup(first: DiscordServers | Error, signIn = true) {
-    bff = jasmine.createSpyObj<BffService>('BffService', ['discordServers', 'setDiscordServerOpen', 'announceOnDiscord', 'discordSignInOffered',
-      'memberGrantableRoles', 'discordPeople', 'discordInvited']);
-    bff.memberGrantableRoles.and.resolveTo([]); bff.discordPeople.and.resolveTo([]); bff.discordInvited.and.resolveTo([]);
+    bff = jasmine.createSpyObj<BffService>('BffService', ['discordServers', 'setDiscordServerOpen', 'announceOnDiscord', 'discordSignInOffered']);
     if (first instanceof Error) bff.discordServers.and.rejectWith(first); else bff.discordServers.and.resolveTo(first);
     bff.discordSignInOffered.and.resolveTo(signIn);
     await TestBed.configureTestingModule({ imports: [DiscordServersComponent], providers: [{ provide: BffService, useValue: bff }] }).compileComponents();

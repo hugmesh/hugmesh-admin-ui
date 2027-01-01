@@ -83,6 +83,5 @@
         <button type="button" data-testid="ds-refresh" [disabled]="loading()" (click)="reload()">refresh this list</button></p>
     }
     <p class="hint">Leaving the Discord server later does not close an account. Use Members to remove somebody.</p>
-    @if (d.state === 'ok') { <hug-discord-invite [servers]="d.servers" [signIn]="discordSignIn()" /> }
   }
 </section>
