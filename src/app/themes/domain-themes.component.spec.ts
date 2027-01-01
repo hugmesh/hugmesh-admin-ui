@@ -34,7 +34,6 @@ describe('DomainThemesComponent', () => {
     error: ReturnType<typeof signal<string>>;
     knownPresets: () => string[];
     presetLabel: (id: string | null | undefined) => string;
-    presetEffectLabel: (id: string | null | undefined) => string;
     refresh: jasmine.Spy;
     save: jasmine.Spy;
     clear: jasmine.Spy;
@@ -59,7 +58,6 @@ describe('DomainThemesComponent', () => {
       error: signal(''),
       knownPresets: () => ['nord', 'pride'],
       presetLabel: (id) => id ?? '',
-      presetEffectLabel: (id) => (id === 'nord' ? 'Moving colour gradient' : ''),
       refresh: jasmine.createSpy('refresh').and.resolveTo(undefined),
       save: jasmine.createSpy('save').and.resolveTo(true),
       clear: jasmine.createSpy('clear').and.resolveTo(true),
@@ -218,37 +216,6 @@ describe('DomainThemesComponent', () => {
       const c = f.componentInstance;
       c.open(c.store.themes()[0]);
       expect(c.draftDecor()).toBe('sparkle');
-    });
-
-    it('sends the background effect picked in the control', async () => {
-      const f = setup([row()]);
-      const c = f.componentInstance;
-      c.open(c.store.themes()[0]);
-      f.detectChanges();
-      await f.whenStable();
-      const select = el(f, 'field-effect') as HTMLSelectElement;
-      expect(select.value).withContext('a row with no effect shows the theme\'s own').toBe('theme');
-      select.value = 'canvas-snow';
-      select.dispatchEvent(new Event('change'));
-      f.detectChanges();
-      expect(el(f, 'unstyle-warning')).withContext('the colours are kept').toBeNull();
-      (el(f, 'save-theme') as HTMLButtonElement).click();
-      await f.whenStable();
-      expect(store.save).toHaveBeenCalledWith('brandx', jasmine.objectContaining({ effect: 'canvas-snow' }));
-    });
-
-    it('shows the saved effect again on reload, and sends "theme" to switch it off', async () => {
-      const f = setup([row({ effect: 'vanta-net' })]);
-      const c = f.componentInstance;
-      c.open(c.store.themes()[0]);
-      f.detectChanges();
-      await f.whenStable();
-      const select = el(f, 'field-effect') as HTMLSelectElement;
-      expect(select.value).toBe('vanta-net');
-      select.value = 'theme';
-      select.dispatchEvent(new Event('change'));
-      await c.save();
-      expect(store.save.calls.mostRecent().args[1].effect).toBe('theme');
     });
 
     it('will not save without a preset', () => {

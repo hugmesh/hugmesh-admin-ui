@@ -142,23 +142,6 @@
     </div>
 
     <div class="field">
-      <label for="theme-effect">Background effect</label>
-      <select id="theme-effect" [ngModel]="draftEffect()" (ngModelChange)="draftEffect.set($event)"
-              aria-describedby="theme-effect-hint" data-testid="field-effect">
-        @for (e of effects; track e.id) {
-          <option [value]="e.id">{{ e.label }}</option>
-        }
-      </select>
-      <p class="hint" id="theme-effect-hint">
-        @if (draftEffect() === 'theme' && store.presetEffectLabel(draftPreset().trim()); as own) {
-          This preset's own effect: {{ own }}.
-        }
-        Changing only the effect keeps the stored colours. The page stays still for visitors
-        who ask their device for less motion.
-      </p>
-    </div>
-
-    <div class="field">
       <label for="theme-primary">Primary colour override</label>
       <input id="theme-primary" type="text" placeholder="#rrggbb (optional)"
              [ngModel]="draftPrimary()" (ngModelChange)="draftPrimary.set($event)"
