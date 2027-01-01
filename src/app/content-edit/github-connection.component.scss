@@ -12,3 +12,9 @@ table.repos th, table.repos td { padding: .25rem .6rem; border-bottom: 1px solid
 .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
 ol.steps li { margin: .2rem 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+ul.proposals { margin: .25rem 0 .5rem; padding-left: 1.2rem; }
+ul.proposals li { margin: .2rem 0; }
+.meta { opacity: .8; margin-left: .4rem; }
+.tag { font-size: .8em; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; padding: 0 .3rem; margin-left: .3rem; }
+button.danger { border-color: #ff8a8a; color: #ff8a8a; }
+section[data-testid="gh-disconnect"] button { margin-right: .5rem; }
