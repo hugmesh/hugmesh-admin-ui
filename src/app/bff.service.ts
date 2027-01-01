@@ -1709,6 +1709,22 @@ export class BffService {
     return (await r.json()) as ContentEditorsCheck;
   }
 
+  /** The page editors' open pull requests in the pages and settings repositories (hugmesh-generator#1609). Read-only at GitHub. */
+  async contentEditorsProposals(domain?: string): Promise<ContentEditorsProposals> {
+    const q = domain ? `?domain=${encodeURIComponent(domain)}` : '';
+    const r = await fetch(`${CFG.bff}/bff/admin/content-editors/proposals${q}`, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentEditorsProposals;
+  }
+
+  /** Disconnect the page editors from GitHub (true) or reconnect them (false). The token stays where it is. */
+  async contentEditorsSetConnected(connected: boolean): Promise<ContentEditorsConnection> {
+    const action = connected ? 'reconnect' : 'disconnect';
+    const r = await fetch(`${CFG.bff}/bff/admin/content-editors/${action}`, { method: 'POST', credentials: 'include' });
+    if (!r.ok) throw await this.bffError(r);
+    return (await r.json()) as ContentEditorsConnection;
+  }
+
   // ── Discord servers whose members may join (/bff/admin/discord-servers) ─────
   async discordServers(): Promise<DiscordServers> {
     return this.discordCall('', { method: 'GET' }, 'load the Discord servers');
@@ -4194,10 +4210,28 @@ export interface ContentEditorsRepoCheck {
   push: boolean | null; pullRequests: boolean; ok: boolean; problem: string;
 }
 /** GET /bff/admin/content-editors/check. */
+/** The page editors' Disconnect switch: while disconnected they send nothing to GitHub. */
+export interface ContentEditorsConnection { disconnected: boolean; by: string | null; at: string | null }
 export interface ContentEditorsCheck {
   mode: string; domain?: string;
   credential: { present: boolean; source: ContentEditorsTokenSource | string; problem: string };
+  /** Absent from an admin service older than the Disconnect switch. */
+  connection?: ContentEditorsConnection;
   repos: ContentEditorsRepoCheck[]; ok: boolean;
+}
+/** One open pull request the page editors opened. `url` is null when GitHub gave no https link. */
+export interface ContentEditorsProposal {
+  number: number; title: string; url: string | null; branch: string; author: string | null;
+  draft: boolean; createdAt: string | null; updatedAt: string | null;
+}
+/** The open proposed changes of one repository; `listed` is false when it could not be asked, with `problem`. */
+export interface ContentEditorsRepoProposals {
+  use: 'pages' | 'settings' | string; repo: string; listed: boolean;
+  proposals: ContentEditorsProposal[]; more: boolean; problem: string;
+}
+export interface ContentEditorsProposals {
+  mode: string; domain?: string; connection: ContentEditorsConnection;
+  repos: ContentEditorsRepoProposals[]; count: number;
 }
 export interface AppAttributeRow {
   key: string; label?: string; type: string; default?: unknown; choices?: string[];

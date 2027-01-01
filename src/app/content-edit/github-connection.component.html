@@ -2,8 +2,9 @@
   <h2 id="gh-heading">GitHub connection</h2>
   <p>
     The GitHub organisation and repositories that the <strong>Public pages</strong>, <strong>Menu &amp; greeter</strong>
-    and <strong>App settings</strong> editors save to, and whether their access token works. The check only reads
-    from GitHub; it never changes anything there. The token itself is never shown.
+    and <strong>App settings</strong> editors save to, whether their access token works, and the changes they have
+    proposed that are still open. The check and the list only read from GitHub; they never change anything there.
+    The token itself is never shown.
   </p>
 
   <div class="toolbar">
@@ -28,6 +29,10 @@
       @switch (state()) {
         @case ('connected') { <span class="state ok">Connected.</span> The token can read and push to every repository and open pull requests. }
         @case ('problem') { <span class="state bad">Not working.</span> The editors are set to open pull requests, but the check below found a problem. }
+        @case ('disconnected') {
+          <span class="state bad">Disconnected.</span> The editors send nothing to GitHub until someone presses Reconnect.
+          @if (c.connection?.by) { Disconnected by {{ c.connection?.by }}@if (c.connection?.at) { on {{ c.connection?.at | date: 'medium' }}}. }
+        }
         @case ('local') { <span class="state">No GitHub needed.</span> This deployment saves edits to a local folder. }
         @case ('off') { <span class="state">Not connected.</span> Editing from the web is off on this deployment. }
       }
@@ -61,7 +66,7 @@
             <td>
               @if (r.repo) { <code>{{ r.repo }}</code> } @else { None set }
               @if (pullsLink(r.repo); as link) {
-                <br /><a [href]="link" target="_blank" rel="noopener noreferrer" [attr.data-testid]="'gh-pulls-' + r.use">Proposed changes (pull requests)</a>
+                <br /><a [href]="link" target="_blank" rel="noopener noreferrer" [attr.data-testid]="'gh-pulls-' + r.use">All pull requests on GitHub</a>
               }
             </td>
             <td>{{ answer(r, 'read') }}</td>
@@ -75,6 +80,67 @@
         }
       </tbody>
     </table>
+
+    <section aria-labelledby="gh-proposals-heading" data-testid="gh-proposals">
+      <h3 id="gh-proposals-heading">Open proposed changes</h3>
+      <p class="hint">Each save from the editors opens a pull request. Nothing changes until someone merges it on GitHub.</p>
+      @if (proposalsError()) {
+        <p role="alert" class="form-error" data-testid="gh-proposals-error">{{ proposalsError() }}</p>
+      }
+      @if (proposals(); as ps) {
+        @for (r of ps.repos; track r.use) {
+          <h4 [attr.data-testid]="'gh-proposals-head-' + r.use">{{ useLabel(r.use) }}@if (r.repo) { (<code>{{ r.repo }}</code>)}</h4>
+          @if (!r.listed) {
+            <p class="problem" [attr.data-testid]="'gh-proposals-problem-' + r.use">{{ r.problem }}</p>
+          } @else if (!r.proposals.length) {
+            <p [attr.data-testid]="'gh-proposals-none-' + r.use">No open proposed changes.</p>
+          } @else {
+            <ul class="proposals" [attr.data-testid]="'gh-proposals-list-' + r.use">
+              @for (p of r.proposals; track p.number) {
+                <li>
+                  @if (safeLink(p.url); as u) {
+                    <a [href]="u" target="_blank" rel="noopener noreferrer">#{{ p.number }} {{ p.title }}</a>
+                  } @else {
+                    #{{ p.number }} {{ p.title }}
+                  }
+                  @if (p.draft) { <span class="tag">Draft</span> }
+                  <span class="meta">
+                    @if (p.author) { by {{ p.author }}, }
+                    @if (p.createdAt) { opened {{ p.createdAt | date: 'medium' }} }
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (r.more) {
+              <p class="hint" [attr.data-testid]="'gh-proposals-more-' + r.use">There may be more than these; GitHub lists all of them.</p>
+            }
+          }
+        }
+      }
+    </section>
+
+    @if (c.mode === 'pull-request') {
+      <section aria-labelledby="gh-disconnect-heading" data-testid="gh-disconnect">
+        <h3 id="gh-disconnect-heading">Disconnect</h3>
+        @if (c.connection?.disconnected) {
+          <p>The editors use the token again as soon as you reconnect. You do not need to put the token in again.</p>
+          <button type="button" data-testid="gh-reconnect" [disabled]="switching()" (click)="setConnected(true)">Reconnect</button>
+        } @else if (confirming()) {
+          <p role="alert" data-testid="gh-disconnect-confirm">
+            Disconnect GitHub? From now on the editors send nothing to GitHub and refuse to save. The open proposed
+            changes stay open on GitHub. The token stays where it is; to remove it for good, revoke it as described below.
+          </p>
+          <button type="button" class="danger" data-testid="gh-disconnect-yes" [disabled]="switching()" (click)="setConnected(false)">Yes, disconnect</button>
+          <button type="button" data-testid="gh-disconnect-cancel" [disabled]="switching()" (click)="confirming.set(false)">Cancel</button>
+        } @else {
+          <p>Stop the editors from sending anything to GitHub. You can reconnect later.</p>
+          <button type="button" data-testid="gh-disconnect-start" (click)="confirming.set(true)">Disconnect</button>
+        }
+        @if (switchError()) {
+          <p role="alert" class="form-error" data-testid="gh-switch-error">{{ switchError() }}</p>
+        }
+      </section>
+    }
 
     <p class="hint">
       Pages made under <strong>Write a live page</strong> on Public pages are kept by the mesh itself and need no
@@ -111,9 +177,10 @@
         config file.
       </li>
     </ol>
-    <h3>Disconnecting</h3>
+    <h3>Removing the token for good</h3>
     <p>
-      Revoke the token on GitHub, in your
+      <strong>Disconnect</strong> above stops the editors from using the token but leaves it in place. To remove it
+      for good, revoke it on GitHub, in your
       <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer">fine-grained tokens</a>;
       it stops working at once and this check then says GitHub refused it. Then delete the
       <code>admin-bff-contentedit-token</code> secret and restart the admin service.
